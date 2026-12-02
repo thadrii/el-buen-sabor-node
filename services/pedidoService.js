@@ -52,6 +52,7 @@ class PedidoService {
     let total = 0
     let tiempoEstimado = 0
 
+    const requeridosPorPlato = new Map()
     for (const item of items) {
       const cantidad = Number(item.cantidad)
       if (!item.platoId || !mongoose.isValidObjectId(item.platoId) || !Number.isInteger(cantidad) || cantidad <= 0) {
@@ -61,10 +62,12 @@ class PedidoService {
       if (!plato || !plato.activo) {
         throw new Error('Uno de los platos seleccionados no está disponible')
       }
+      const acumulado = (requeridosPorPlato.get(plato.id) || 0) + cantidad
       const stockActual = plato.stock ?? 20
-      if (stockActual < cantidad) {
+      if (stockActual < acumulado) {
         throw new Error(stockActual <= 0 ? `${plato.nombre} está agotado` : `Solo quedan ${stockActual} de ${plato.nombre}`)
       }
+      requeridosPorPlato.set(plato.id, acumulado)
       const subtotal = Number((plato.precio * cantidad).toFixed(2))
       total += subtotal
       tiempoEstimado = Math.max(tiempoEstimado, plato.tiempoPrepMin || 10)
@@ -78,20 +81,27 @@ class PedidoService {
       })
     }
 
+    const descontados = []
     for (const det of detalleItems) {
-      const doc = await Plato.findById(det.platoId)
-      if (doc.stock === undefined || doc.stock === null) {
-        await Plato.findByIdAndUpdate(det.platoId, { stock: Math.max(0, 20 - det.cantidad) })
-      } else {
-        const actualizado = await Plato.findOneAndUpdate(
-          { _id: det.platoId, stock: { $gte: det.cantidad } },
-          { $inc: { stock: -det.cantidad } },
+      let actualizado = await Plato.findOneAndUpdate(
+        { _id: det.platoId, stock: { $gte: det.cantidad } },
+        { $inc: { stock: -det.cantidad } },
+        { returnDocument: 'after' }
+      )
+      if (!actualizado && det.cantidad <= 20) {
+        actualizado = await Plato.findOneAndUpdate(
+          { _id: det.platoId, $or: [{ stock: { $exists: false } }, { stock: null }] },
+          { $set: { stock: 20 - det.cantidad } },
           { returnDocument: 'after' }
         )
-        if (!actualizado) {
-          throw new Error(`No hay suficiente stock de ${det.nombre}`)
-        }
       }
+      if (!actualizado) {
+        for (const prev of descontados) {
+          await Plato.findByIdAndUpdate(prev.platoId, { $inc: { stock: prev.cantidad } })
+        }
+        throw new Error(`No hay suficiente stock de ${det.nombre}`)
+      }
+      descontados.push(det)
     }
 
     total = Number(total.toFixed(2))
