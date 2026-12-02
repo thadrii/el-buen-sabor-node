@@ -60,10 +60,6 @@
           <input id="yapeCodigo" type="text" maxlength="8" placeholder="Código de aprobación">
         </div>
 
-        <div id="datosEfectivo" style="display:none;margin-bottom:12px">
-          <input id="efectivoMonto" type="text" placeholder="¿Con cuánto pagas? (Ej: S/ 50.00 o exacto)">
-        </div>
-
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn btn-ok" style="flex:1" onclick="pagarAhora()">Pagar ahora</button>
           <button type="button" class="btn" onclick="pedirCuentaMozo()">Pedir la cuenta al mozo</button>
@@ -397,7 +393,6 @@
       btn.classList.add('selected')
       document.getElementById('datosTarjeta').style.display = metodo === 'Tarjeta' ? 'grid' : 'none'
       document.getElementById('datosYape').style.display = metodo === 'Yape / Plin' ? 'grid' : 'none'
-      document.getElementById('datosEfectivo').style.display = metodo === 'Efectivo' ? 'block' : 'none'
     }
 
     async function pagarAhora() {
@@ -430,7 +425,7 @@
         mostrarAviso(data.message || 'Error al procesar pago')
         return
       }
-      ;['tarjetaNumero', 'tarjetaTitular', 'tarjetaExp', 'tarjetaCvv', 'yapeCelular', 'yapeCodigo', 'efectivoMonto']
+      ;['tarjetaNumero', 'tarjetaTitular', 'tarjetaExp', 'tarjetaCvv', 'yapeCelular', 'yapeCodigo']
         .forEach((id) => { document.getElementById(id).value = '' })
       mostrarPedidoActivo(data.pedido)
       mostrarAviso('Pago aprobado')
