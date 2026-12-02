@@ -1,10 +1,12 @@
 const express = require('express')
 const path = require('path')
 const http = require('http')
+const mongoose = require('mongoose')
 const socketIo = require('socket.io')
 const { port } = require('./config')
 
 const dbReady = require('./database/connection')
+const Pedido = require('./models/pedidoModel')
 
 const authRouter = require('./routers/authRouter')
 const mesaRouter = require('./routers/mesaRouter')
@@ -61,6 +63,17 @@ app.get('/mozo', (req, res) => {
 
 app.get('/dashboard', (req, res) => {
   res.render('dashboard')
+})
+
+app.get('/boleta/:id', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(404).send('Comprobante no encontrado')
+  }
+  const pedido = await Pedido.findById(req.params.id)
+  if (!pedido || (!pedido.pagado && pedido.estado !== 'PAGADO')) {
+    return res.status(404).send('Este pedido aún no tiene comprobante de pago')
+  }
+  res.render('boleta', { pedido })
 })
 
 // Endpoints API REST

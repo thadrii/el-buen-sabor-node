@@ -374,7 +374,15 @@
           tr.appendChild(td)
         })
         const tdAcc = document.createElement('td')
-        if (!pagado && ['CREADO', 'EN_COCINA'].includes(p.estado)) {
+        tdAcc.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap'
+        if (pagado) {
+          const linkBol = document.createElement('a')
+          linkBol.href = `/boleta/${encodeURIComponent(p.id)}`
+          linkBol.target = '_blank'
+          linkBol.className = 'btn'
+          linkBol.textContent = 'Boleta'
+          tdAcc.appendChild(linkBol)
+        } else if (['CREADO', 'EN_COCINA'].includes(p.estado)) {
           const btnCancelar = document.createElement('button')
           btnCancelar.type = 'button'
           btnCancelar.className = 'btn'

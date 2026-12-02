@@ -409,8 +409,20 @@
       if (yaPagado && (ped.estado === 'ENTREGADO' || ped.estado === 'PAGADO')) {
         caja.style.display = 'none'
         ultimoPedidoPagadoId = ped.id
-        document.getElementById('bannerBoleta').textContent =
-          `Pago aprobado (${ped.metodoPago}) · Comprobante ${ped.comprobante} · ${formatoPrecio(ped.total)}`
+        const banner = document.getElementById('bannerBoleta')
+        banner.innerHTML = ''
+        const filaB = document.createElement('div')
+        filaB.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap'
+        const txtB = document.createElement('span')
+        txtB.textContent = `Pago aprobado (${ped.metodoPago}) · Comprobante ${ped.comprobante} · ${formatoPrecio(ped.total)}`
+        const linkB = document.createElement('a')
+        linkB.href = `/boleta/${encodeURIComponent(ped.id)}`
+        linkB.target = '_blank'
+        linkB.className = 'btn'
+        linkB.textContent = 'Ver / Imprimir boleta'
+        filaB.appendChild(txtB)
+        filaB.appendChild(linkB)
+        banner.appendChild(filaB)
         document.getElementById('cajaResena').style.display = 'block'
         return
       }
@@ -432,7 +444,19 @@
       if (yaPagado) {
         cajaPago.style.display = 'none'
         bannerPago.style.display = 'block'
-        bannerPago.textContent = `Pago aprobado (${ped.metodoPago}) · Comprobante ${ped.comprobante}. Tu pedido sigue en curso.`
+        bannerPago.innerHTML = ''
+        const filaP = document.createElement('div')
+        filaP.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap'
+        const txtP = document.createElement('span')
+        txtP.textContent = `Pago aprobado (${ped.metodoPago}) · Comprobante ${ped.comprobante}. Tu pedido sigue en curso.`
+        const linkP = document.createElement('a')
+        linkP.href = `/boleta/${encodeURIComponent(ped.id)}`
+        linkP.target = '_blank'
+        linkP.className = 'btn'
+        linkP.textContent = 'Ver / Imprimir boleta'
+        filaP.appendChild(txtP)
+        filaP.appendChild(linkP)
+        bannerPago.appendChild(filaP)
       } else {
         cajaPago.style.display = 'block'
         bannerPago.style.display = 'none'
@@ -591,8 +615,13 @@
         })
       })
       if (res.ok) {
-        document.getElementById('cajaResena').innerHTML =
-          '<strong style="color:var(--ok)">Gracias por tu calificación de ' + estrellas + ' estrellas.</strong>'
+        const cajaRes = document.getElementById('cajaResena')
+        const linkExistente = cajaRes.querySelector('a[href^="/boleta/"]')
+        const linkHtml = linkExistente
+          ? `<div style="margin-top:10px"><a href="${linkExistente.getAttribute('href')}" target="_blank" class="btn">Ver / Imprimir boleta</a></div>`
+          : ''
+        cajaRes.innerHTML =
+          '<strong style="color:var(--ok)">Gracias por tu calificación de ' + estrellas + ' estrellas.</strong>' + linkHtml
       }
     }
 
