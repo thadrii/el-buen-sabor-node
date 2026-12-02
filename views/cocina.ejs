@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="wrap">
+  <div class="wrap-amplio">
     <header>
       <div>
         <h1>Pedidos en cocina</h1>
@@ -15,17 +15,17 @@
       </div>
       <div class="nav">
         <span id="reloj" style="font-size:13px;font-weight:700;color:var(--text-high)"></span>
-        <button type="button" class="btn btn-dark" onclick="abrirAsistente()">Asistente</button>
         <a href="/mozo" class="btn" id="enlaceMozo" style="display:none">Mozo</a>
         <a href="/dashboard" class="btn" id="enlacePanel" style="display:none">Panel</a>
         <button type="button" class="btn" onclick="cerrarSesion()">Salir</button>
       </div>
     </header>
 
-    <main class="pedidos-grid" id="listaPedidos"></main>
+    <div class="con-asistente">
+      <main class="pedidos-grid col-principal" id="listaPedidos"></main>
+      <%- include('partials/asistente', { tituloAsistente: 'Asistente de cocina', placeholderAsistente: 'Ej: ¿Qué pedidos siguen o tienen notas?' }) %>
+    </div>
   </div>
-
-  <%- include('partials/asistente', { tituloAsistente: 'Asistente de cocina', placeholderAsistente: 'Ej: ¿Qué pedidos siguen o tienen notas?' }) %>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>

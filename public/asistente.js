@@ -1,6 +1,5 @@
 (() => {
   const historial = []
-  const modal = document.getElementById('modalAsistente')
   const chat = document.getElementById('chatAsistente')
   const form = document.getElementById('formAsistente')
   const entrada = document.getElementById('entradaAsistente')
@@ -18,7 +17,7 @@
 
   function mostrarSugerencias(lista) {
     sugerencias.innerHTML = ''
-    if (!Array.isArray(lista) || lista.length === 0 || typeof window.agregarPlato !== 'function') return
+    if (!Array.isArray(lista) || !lista.length || typeof window.agregarPlato !== 'function') return
 
     lista.forEach((plato) => {
       const fila = document.createElement('div')
@@ -36,24 +35,12 @@
       btn.type = 'button'
       btn.className = 'btn btn-primary'
       btn.textContent = '+ Agregar'
-      btn.onclick = () => {
-        window.agregarPlato(plato.id)
-        cerrarAsistente()
-      }
+      btn.onclick = () => window.agregarPlato(plato.id)
 
       fila.appendChild(info)
       fila.appendChild(btn)
       sugerencias.appendChild(fila)
     })
-  }
-
-  window.abrirAsistente = () => {
-    modal.classList.add('open')
-    entrada.focus()
-  }
-
-  window.cerrarAsistente = () => {
-    modal.classList.remove('open')
   }
 
   form.addEventListener('submit', async (e) => {

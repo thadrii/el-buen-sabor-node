@@ -33,7 +33,30 @@ body {
 body.has-cart { padding-bottom: 92px; }
 
 .wrap { max-width: 1040px; margin: 0 auto; }
+.wrap-amplio { max-width: 1280px; margin: 0 auto; }
 .container { max-width: 820px; margin: 18px auto 0; padding: 0 16px; }
+
+.con-asistente {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 18px;
+  align-items: start;
+}
+
+.panel-asistente {
+  position: sticky;
+  top: 76px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 920px) {
+  .con-asistente { grid-template-columns: 1fr; }
+  .panel-asistente { position: static; }
+}
 
 header {
   display: flex;

@@ -7,76 +7,79 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="wrap">
+  <div class="wrap-amplio">
     <header>
       <div>
         <h1>El Buen Sabor — Panel</h1>
         <span id="nombreUsuario" class="muted"></span>
       </div>
       <div class="nav">
-        <button type="button" class="btn btn-dark" onclick="abrirAsistente()">Asistente</button>
         <a href="/cocina" class="btn">Cocina</a>
         <a href="/mozo" class="btn">Panel mozo</a>
         <button type="button" class="btn" onclick="cerrarSesion()">Salir</button>
       </div>
     </header>
 
-    <section class="resumen-grid" id="listaResumen"></section>
+    <div class="con-asistente">
+      <div class="col-principal">
+        <section class="resumen-grid" id="listaResumen"></section>
 
-    <div class="tabs">
-      <button type="button" class="tab-btn active" onclick="cambiarPestana('pedidos', this)">Pedidos</button>
-      <button type="button" class="tab-btn" onclick="cambiarPestana('carta', this)">Gestionar carta</button>
-      <button type="button" class="tab-btn" onclick="cambiarPestana('resenas', this)">Reseñas</button>
-      <button type="button" class="tab-btn" onclick="cambiarPestana('mesas', this)">Mesas</button>
-    </div>
-
-    <section id="tab-pedidos" class="panel panel-tab active">
-      <h3 style="margin-top:0">Últimos pedidos</h3>
-      <table>
-        <thead>
-          <tr><th>Código</th><th>Mesa</th><th>Estado</th><th>Total</th><th>Pago</th></tr>
-        </thead>
-        <tbody id="tablaPedidos"></tbody>
-      </table>
-    </section>
-
-    <section id="tab-carta" class="panel panel-tab">
-      <h3 style="margin-top:0">Agregar nuevo plato</h3>
-      <form id="formPlato">
-        <div class="form-row">
-          <input id="nombrePlato" type="text" placeholder="Nombre del plato" required>
-          <select id="categoriaPlato">
-            <option value="Platos">Platos</option>
-            <option value="Entradas">Entradas</option>
-            <option value="Bebidas">Bebidas</option>
-            <option value="Postres">Postres</option>
-          </select>
-          <input id="precioPlato" type="number" step="0.5" min="1" placeholder="Precio (S/)" required>
-          <input id="tiempoPlato" type="number" min="1" value="10" placeholder="Minutos prep">
-          <button type="submit" class="btn btn-primary">Guardar plato</button>
+        <div class="tabs">
+          <button type="button" class="tab-btn active" onclick="cambiarPestana('pedidos', this)">Pedidos</button>
+          <button type="button" class="tab-btn" onclick="cambiarPestana('carta', this)">Gestionar carta</button>
+          <button type="button" class="tab-btn" onclick="cambiarPestana('resenas', this)">Reseñas</button>
+          <button type="button" class="tab-btn" onclick="cambiarPestana('mesas', this)">Mesas</button>
         </div>
-        <input id="descripcionPlato" type="text" placeholder="Descripción breve" style="margin-bottom:14px">
-      </form>
-      <table>
-        <thead>
-          <tr><th>Plato</th><th>Categoría</th><th>Precio</th><th>Prep</th><th>Acción</th></tr>
-        </thead>
-        <tbody id="tablaCarta"></tbody>
-      </table>
-    </section>
 
-    <section id="tab-resenas" class="panel panel-tab">
-      <h3 style="margin-top:0">Calificaciones de clientes</h3>
-      <div id="listaResenas"></div>
-    </section>
+        <section id="tab-pedidos" class="panel panel-tab active">
+          <h3 style="margin-top:0">Últimos pedidos</h3>
+          <table>
+            <thead>
+              <tr><th>Código</th><th>Mesa</th><th>Estado</th><th>Total</th><th>Pago</th></tr>
+            </thead>
+            <tbody id="tablaPedidos"></tbody>
+          </table>
+        </section>
 
-    <section id="tab-mesas" class="panel panel-tab">
-      <h3 style="margin-top:0">Mesas del salón</h3>
-      <div id="listaMesas" class="mesas-grid"></div>
-    </section>
+        <section id="tab-carta" class="panel panel-tab">
+          <h3 style="margin-top:0">Agregar nuevo plato</h3>
+          <form id="formPlato">
+            <div class="form-row">
+              <input id="nombrePlato" type="text" placeholder="Nombre del plato" required>
+              <select id="categoriaPlato">
+                <option value="Platos">Platos</option>
+                <option value="Entradas">Entradas</option>
+                <option value="Bebidas">Bebidas</option>
+                <option value="Postres">Postres</option>
+              </select>
+              <input id="precioPlato" type="number" step="0.5" min="1" placeholder="Precio (S/)" required>
+              <input id="tiempoPlato" type="number" min="1" value="10" placeholder="Minutos prep">
+              <button type="submit" class="btn btn-primary">Guardar plato</button>
+            </div>
+            <input id="descripcionPlato" type="text" placeholder="Descripción breve" style="margin-bottom:14px">
+          </form>
+          <table>
+            <thead>
+              <tr><th>Plato</th><th>Categoría</th><th>Precio</th><th>Prep</th><th>Acción</th></tr>
+            </thead>
+            <tbody id="tablaCarta"></tbody>
+          </table>
+        </section>
+
+        <section id="tab-resenas" class="panel panel-tab">
+          <h3 style="margin-top:0">Calificaciones de clientes</h3>
+          <div id="listaResenas"></div>
+        </section>
+
+        <section id="tab-mesas" class="panel panel-tab">
+          <h3 style="margin-top:0">Mesas del salón</h3>
+          <div id="listaMesas" class="mesas-grid"></div>
+        </section>
+      </div>
+
+      <%- include('partials/asistente', { tituloAsistente: 'Asistente del panel', placeholderAsistente: 'Ej: ¿Cómo van las ventas y pedidos hoy?' }) %>
+    </div>
   </div>
-
-  <%- include('partials/asistente', { tituloAsistente: 'Asistente del panel', placeholderAsistente: 'Ej: ¿Cómo van las ventas y pedidos hoy?' }) %>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>

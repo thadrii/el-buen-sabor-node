@@ -4,17 +4,30 @@ const Mesa = require('../models/mesaModel')
 const Resena = require('../models/resenaModel')
 const { ai } = require('../config')
 
+const normalizar = (s = '') =>
+  String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+const FUERA_DE_TEMA =
+  /\b(chiste|broma|poema|cuento|cancion|clima|futbol|partido|politica|presidente|codigo|programar|javascript|python|matematica|tarea|pelicula|horoscopo)\b/
+
 const SINONIMOS = {
+  comer: ['platos', 'favorito'],
+  almorzar: ['platos', 'favorito'],
+  cenar: ['platos', 'favorito'],
+  carta: ['platos', 'entradas', 'favorito'],
+  menu: ['platos', 'entradas', 'favorito'],
+  recomienda: ['platos', 'favorito'],
   hambre: ['abundante', 'carne', 'platos'],
   rapido: ['rapido', 'ligero'],
-  paciencia: ['rapido'],
   apuro: ['rapido'],
   ligero: ['ligero', 'frio', 'entradas'],
   fresco: ['ligero', 'frio', 'bebida', 'pescado'],
-  tomar: ['bebida', 'bebidas'],
-  sed: ['bebida', 'bebidas'],
-  dulce: ['postre', 'postres'],
-  postre: ['postre', 'postres'],
+  tomar: ['bebidas', 'bebida'],
+  bebida: ['bebidas', 'bebida'],
+  sed: ['bebidas', 'bebida'],
+  dulce: ['postres', 'postre'],
+  postre: ['postres', 'postre'],
+  entrada: ['entradas', 'entrada'],
   barato: ['economico'],
   economico: ['economico'],
   carne: ['carne'],
@@ -22,35 +35,45 @@ const SINONIMOS = {
 }
 
 function sugerirPlatos(platos, consulta = '') {
-  const texto = consulta.trim().toLowerCase()
+  const texto = normalizar(consulta.trim())
+  const principales = platos.filter((p) => p.categoria === 'Platos')
+
   if (!texto) {
-    return platos.filter((p) => p.categoria === 'Platos' || p.etiquetas.includes('favorito')).slice(0, 3)
+    return (principales.length ? principales : platos).slice(0, 3)
   }
 
-  const palabras = texto.split(/\s+/).filter((w) => w.length > 2)
-  const buscadas = new Set(palabras)
-  for (const [k, extras] of Object.entries(SINONIMOS)) {
-    if (texto.includes(k)) extras.forEach((e) => buscadas.add(e))
+  const ignorar = new Set(['como', 'para', 'puedo', 'quiero', 'tienen', 'tiene', 'algo', 'esta', 'este', 'unos', 'unas'])
+  const terminos = new Set(texto.split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !ignorar.has(w)))
+  for (const [clave, extras] of Object.entries(SINONIMOS)) {
+    if (texto.includes(clave)) extras.forEach((e) => terminos.add(e))
   }
 
-  return platos
-    .map((p) => {
-      const base = `${p.nombre} ${p.descripcion} ${p.categoria} ${(p.etiquetas || []).join(' ')}`.toLowerCase()
-      let puntos = 0
-      for (const term of buscadas) {
-        if (base.includes(term)) puntos += p.nombre.toLowerCase().includes(term) ? 5 : 2
-      }
-      if (texto.includes('rapido') || texto.includes('apuro')) puntos += Math.max(0, 15 - p.tiempoPrepMin) * 0.3
-      if (texto.includes('barato') || texto.includes('economico')) puntos += Math.max(0, 35 - p.precio) * 0.15
-      return { plato: p, puntos }
-    })
+  const pideComida = /\b(comer|almorzar|cenar|carta|menu|plato|recomienda|sugiere|hoy)\b/.test(texto)
+
+  const puntuados = platos.map((p) => {
+    const base = normalizar(`${p.nombre} ${p.descripcion} ${p.categoria} ${(p.etiquetas || []).join(' ')}`)
+    let puntos = 0
+    for (const term of terminos) {
+      if (base.includes(term)) puntos += normalizar(p.nombre).includes(term) ? 6 : 2
+    }
+    if (pideComida && p.categoria === 'Platos') puntos += 2
+    if (texto.includes('rapido') || texto.includes('apuro')) puntos += Math.max(0, 15 - p.tiempoPrepMin) * 0.3
+    if (texto.includes('barato') || texto.includes('economico')) puntos += Math.max(0, 35 - p.precio) * 0.15
+    return { plato: p, puntos }
+  })
+
+  if (puntuados.every((x) => x.puntos === 0)) {
+    return (principales.length ? principales : platos).slice(0, 3)
+  }
+
+  return puntuados
     .sort((a, b) => b.puntos - a.puntos || a.plato.tiempoPrepMin - b.plato.tiempoPrepMin)
     .slice(0, 3)
     .map((x) => x.plato)
 }
 
 function resumirPedidos(lista) {
-  if (lista.length === 0) return 'ninguno'
+  if (!lista.length) return 'ninguno'
   return lista
     .map((p) => `${p.mesaCodigo} (${p.codigo}, ${p.estado}${p.pagado ? ', pagado' : ''}): ${(p.items || []).map((i) => `${i.cantidad}x ${i.nombre}`).join(', ')}${p.notasGenerales ? ` [Nota: ${p.notasGenerales}]` : ''}`)
     .join(' | ')
@@ -59,22 +82,22 @@ function resumirPedidos(lista) {
 class AsistenteService {
   async obtenerContexto(rol) {
     if (rol === 'mozo') {
-      const [pedidos, mesas] = await Promise.all([
+      const [pedidos, alertas] = await Promise.all([
         Pedido.find({ estado: { $in: ['CREADO', 'EN_COCINA', 'LISTO', 'ENTREGADO'] } }).sort({ createdAt: 1 }),
         Mesa.find({ $or: [{ llamandoMozo: true }, { estado: 'PIDIENDO_CUENTA' }] }).sort({ numero: 1 })
       ])
       const activos = pedidos.filter((p) => !(p.estado === 'ENTREGADO' && p.pagado))
       const listos = activos.filter((p) => p.estado === 'LISTO')
       const porPreparar = activos.filter((p) => p.estado === 'CREADO' || p.estado === 'EN_COCINA')
-      const resumen = `Pedidos listos para entregar: ${resumirPedidos(listos)}. Pedidos en cocina/por preparar: ${resumirPedidos(porPreparar)}. Alertas de mesa: ${mesas.map((m) => `${m.codigo} (${m.motivoLlamado || m.estado})`).join(', ') || 'ninguna'}.`
-      return { rol, listos, porPreparar, alertas: mesas, resumen, recomendaciones: [] }
+      const resumen = `Pedidos listos para entregar: ${resumirPedidos(listos)}. Pedidos en cocina: ${resumirPedidos(porPreparar)}. Alertas: ${alertas.map((m) => `${m.codigo} (${m.motivoLlamado || m.estado})`).join(', ') || 'ninguna'}.`
+      return { rol, listos, porPreparar, alertas, resumen, recomendaciones: [] }
     }
 
     if (rol === 'cocinero') {
       const pedidos = await Pedido.find({ estado: { $in: ['CREADO', 'EN_COCINA'] } }).sort({ createdAt: 1 })
       const nuevos = pedidos.filter((p) => p.estado === 'CREADO')
       const preparando = pedidos.filter((p) => p.estado === 'EN_COCINA')
-      const resumen = `Pedidos nuevos sin empezar: ${resumirPedidos(nuevos)}. En preparación ahora: ${resumirPedidos(preparando)}.`
+      const resumen = `Nuevos: ${resumirPedidos(nuevos)}. En preparación: ${resumirPedidos(preparando)}.`
       return { rol, nuevos, preparando, resumen, recomendaciones: [] }
     }
 
@@ -85,13 +108,13 @@ class AsistenteService {
       const ocupadas = mesas.filter((m) => m.estado !== 'LIBRE').length
       const enCocina = pedidos.filter((p) => p.estado === 'CREADO' || p.estado === 'EN_COCINA').length
       const prom = resenas.length ? (resenas.reduce((a, r) => a + r.estrellas, 0) / resenas.length).toFixed(1) : '5.0'
-      const resumen = `Total pedidos: ${pedidos.length}, pagados: ${pagados.length}, ingresos: S/ ${ingresos}, en cocina: ${enCocina}, mesas ocupadas: ${ocupadas}/${mesas.length}, calificación promedio: ${prom}/5 (${resenas.length} reseñas).`
-      return { rol, resumen, stats: { totalPedidos: pedidos.length, pagados: pagados.length, ingresos, enCocina, ocupadas, totalMesas: mesas.length, prom }, recomendaciones: [] }
+      const resumen = `Total pedidos: ${pedidos.length}, pagados: ${pagados.length}, ingresos: S/ ${ingresos}, en cocina: ${enCocina}, mesas ocupadas: ${ocupadas}/${mesas.length}, calificación: ${prom}/5 (${resenas.length} reseñas).`
+      return { rol, resumen, recomendaciones: [] }
     }
 
     const platos = await Plato.find({ activo: true })
     const carta = platos.map((p) => `${p.nombre} (${p.categoria}, S/ ${p.precio}, ~${p.tiempoPrepMin} min): ${p.descripcion}`).join(' | ')
-    return { rol: 'cliente', platos, resumen: `Carta disponible hoy: ${carta}`, recomendaciones: [] }
+    return { rol: 'cliente', platos, resumen: `Carta disponible: ${carta}`, recomendaciones: [] }
   }
 
   async consultarIA(systemPrompt, historial = [], consulta = '') {
@@ -102,101 +125,86 @@ class AsistenteService {
         }))
       : []
 
-    const messages = [
-      { role: 'system', content: systemPrompt },
-      ...previos,
-      { role: 'user', content: consulta || 'Dame un resumen rápido.' }
-    ]
-
     const headers = { 'Content-Type': 'application/json' }
     if (ai.apiKey) headers.Authorization = `Bearer ${ai.apiKey}`
 
     const res = await fetch(ai.url, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ model: ai.model, messages }),
+      body: JSON.stringify({
+        model: ai.model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          ...previos,
+          { role: 'user', content: consulta || 'Dame un resumen rápido.' }
+        ]
+      }),
       signal: AbortSignal.timeout(12000)
     })
 
     if (!res.ok) throw new Error(`AI error ${res.status}`)
     const data = await res.json()
-    const texto = data.choices?.[0]?.message?.content || ''
-    return texto.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
+    return (data.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim()
   }
 
   respuestaLocal(ctx, consulta = '') {
-    const q = consulta.toLowerCase()
+    const q = normalizar(consulta)
     if (ctx.rol === 'mozo') {
       if (q.includes('entregar') || q.includes('listo')) {
-        return ctx.listos.length
-          ? `Tienes ${ctx.listos.length} pedido(s) listo(s) para entregar: ${resumirPedidos(ctx.listos)}`
-          : 'No hay pedidos listos para entregar en este momento.'
+        return ctx.listos.length ? `Listos para entregar: ${resumirPedidos(ctx.listos)}` : 'No hay pedidos listos para entregar.'
       }
       if (q.includes('preparar') || q.includes('cocina') || q.includes('falta')) {
-        return ctx.porPreparar.length
-          ? `En cocina hay ${ctx.porPreparar.length} pedido(s) por preparar o preparándose: ${resumirPedidos(ctx.porPreparar)}`
-          : 'No hay pedidos pendientes en cocina.'
+        return ctx.porPreparar.length ? `En cocina: ${resumirPedidos(ctx.porPreparar)}` : 'No hay pedidos pendientes en cocina.'
       }
       if (q.includes('alerta') || q.includes('mesa') || q.includes('cuenta') || q.includes('llam')) {
-        return ctx.alertas.length
-          ? `Alertas activas: ${ctx.alertas.map((m) => `${m.codigo} (${m.motivoLlamado || m.estado})`).join(', ')}`
-          : 'No hay alertas de mesas activas.'
+        return ctx.alertas.length ? `Alertas: ${ctx.alertas.map((m) => `${m.codigo} (${m.motivoLlamado || m.estado})`).join(', ')}` : 'Sin alertas activas.'
       }
-      return `Resumen de salón: ${ctx.listos.length} listo(s) para entregar, ${ctx.porPreparar.length} en cocina y ${ctx.alertas.length} alerta(s) de mesa.`
+      return `Salón: ${ctx.listos.length} listo(s) para entregar, ${ctx.porPreparar.length} en cocina y ${ctx.alertas.length} alerta(s).`
     }
 
     if (ctx.rol === 'cocinero') {
-      const total = ctx.nuevos.length + ctx.preparando.length
-      if (!total) return 'Cocina al día: no hay pedidos pendientes.'
-      return `En cocina tienes ${ctx.nuevos.length} pedido(s) nuevo(s) y ${ctx.preparando.length} en preparación. ${ctx.resumen}`
+      return ctx.nuevos.length + ctx.preparando.length
+        ? `Nuevos: ${ctx.nuevos.length}, en preparación: ${ctx.preparando.length}. ${ctx.resumen}`
+        : 'Cocina al día: sin pedidos pendientes.'
     }
 
-    if (ctx.rol === 'admin') {
-      return ctx.resumen
-    }
+    if (ctx.rol === 'admin') return ctx.resumen
 
-    return ctx.recomendaciones.length
-      ? `Te recomiendo estas opciones de la carta: ${ctx.recomendaciones.map((p) => `${p.nombre} (S/ ${p.precio})`).join(', ')}.`
-      : 'Consulta cualquier plato o bebida de nuestra carta.'
+    if (!ctx.platos.length) return 'No hay platos disponibles en la carta ahora.'
+    return `Opciones recomendadas hoy: ${ctx.recomendaciones.map((p) => `${p.nombre} (S/ ${p.precio})`).join(', ')}.`
   }
 
   async responder({ consulta = '', historial = [], rol = 'cliente', nombre = '' }) {
     const texto = typeof consulta === 'string' ? consulta.trim() : ''
+
+    if (FUERA_DE_TEMA.test(normalizar(texto))) {
+      const mensaje = 'Solo atiendo consultas sobre El Buen Sabor (carta, platos, pedidos y atención del restaurante).'
+      return { mensaje, respuesta: mensaje, recomendaciones: [], modo: 'local' }
+    }
+
     const ctx = await this.obtenerContexto(rol)
     if (ctx.rol === 'cliente') {
       ctx.recomendaciones = sugerirPlatos(ctx.platos, texto)
     }
 
-    const saludoRol = {
-      cliente: 'Eres el asistente de El Buen Sabor atendiendo a un cliente en mesa. Recomienda solo platos reales de la carta.',
-      mozo: `Eres el asistente operativo para el mozo ${nombre || ''}. Responde directo sobre pedidos listos para entregar, pedidos en cocina y alertas.`,
-      cocinero: `Eres el asistente de cocina para ${nombre || ''}. Responde directo sobre comandas pendientes, tiempos y notas.`,
-      admin: `Eres el asistente del administrador ${nombre || ''}. Resume ventas, pedidos, mesas y reseñas con datos reales.`
+    const rolInfo = {
+      cliente: 'Asistente de mesa de El Buen Sabor. Recomienda platos reales de la carta.',
+      mozo: `Asistente del mozo ${nombre}. Informa pedidos listos, en cocina y alertas.`,
+      cocinero: `Asistente de cocina para ${nombre}. Informa comandas pendientes y notas.`,
+      admin: `Asistente del administrador ${nombre}. Resume ventas, pedidos, mesas y reseñas.`
     }[ctx.rol]
 
-    const systemPrompt = `${saludoRol} Responde en español, breve y claro.\nDatos actuales: ${ctx.resumen}`
+    const systemPrompt = `${rolInfo}\nReglas: Responde breve en español solo sobre el restaurante El Buen Sabor usando los datos reales. Si preguntan algo ajeno al restaurante (chistes, código, clima, política, etc.), indica en una línea que solo atiendes consultas del restaurante.\nDatos: ${ctx.resumen}`
 
     try {
       const respuestaIA = await this.consultarIA(systemPrompt, historial, texto)
       if (respuestaIA) {
-        return {
-          mensaje: respuestaIA,
-          respuesta: respuestaIA,
-          recomendaciones: ctx.recomendaciones,
-          modo: 'ia'
-        }
+        return { mensaje: respuestaIA, respuesta: respuestaIA, recomendaciones: ctx.recomendaciones, modo: 'ia' }
       }
-    } catch (_) {
-      // Si Ollama / API externa no responde
-    }
+    } catch (_) {}
 
     const mensaje = this.respuestaLocal(ctx, texto)
-    return {
-      mensaje,
-      respuesta: mensaje,
-      recomendaciones: ctx.recomendaciones,
-      modo: 'local'
-    }
+    return { mensaje, respuesta: mensaje, recomendaciones: ctx.recomendaciones, modo: 'local' }
   }
 }
 

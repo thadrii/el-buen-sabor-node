@@ -7,39 +7,42 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="wrap">
+  <div class="wrap-amplio">
     <header>
       <div>
         <h1>Panel de mozo</h1>
         <span id="nombreUsuario" class="muted"></span>
       </div>
       <div class="nav">
-        <button type="button" class="btn btn-dark" onclick="abrirAsistente()">Asistente</button>
         <a href="/cocina" class="btn" id="enlaceCocina" style="display:none">Cocina</a>
         <a href="/dashboard" class="btn" id="enlacePanel" style="display:none">Panel</a>
         <button type="button" class="btn" onclick="cerrarSesion()">Salir</button>
       </div>
     </header>
 
-    <div class="cols">
-      <section class="panel">
-        <h2>Listos para llevar</h2>
-        <div id="listaListos"></div>
-      </section>
+    <div class="con-asistente">
+      <div class="col-principal">
+        <div class="cols">
+          <section class="panel">
+            <h2>Listos para llevar</h2>
+            <div id="listaListos"></div>
+          </section>
 
-      <section class="panel">
-        <h2>Alertas de mesa</h2>
-        <div id="listaAlertas"></div>
-      </section>
+          <section class="panel">
+            <h2>Alertas de mesa</h2>
+            <div id="listaAlertas"></div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <h2>Pedidos en curso</h2>
+          <div id="listaEnCurso"></div>
+        </section>
+      </div>
+
+      <%- include('partials/asistente', { tituloAsistente: 'Asistente del mozo', placeholderAsistente: 'Ej: ¿Qué pedidos faltan preparar o entregar?' }) %>
     </div>
-
-    <section class="panel">
-      <h2>Pedidos en curso</h2>
-      <div id="listaEnCurso"></div>
-    </section>
   </div>
-
-  <%- include('partials/asistente', { tituloAsistente: 'Asistente del mozo', placeholderAsistente: 'Ej: ¿Qué pedidos faltan preparar o entregar?' }) %>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
