@@ -14,7 +14,6 @@
         <span>Sabores Milenarios</span>
       </div>
       <div class="top-actions">
-        <button type="button" class="btn" onclick="llamarMozo()">Llamar al mozo</button>
         <a href="/" class="btn">Mesas</a>
       </div>
     </div>
@@ -66,9 +65,8 @@
           </div>
         </div>
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn btn-ok" style="flex:1" onclick="pagarAhora()">Pagar ahora</button>
-          <button type="button" class="btn" onclick="pedirCuentaMozo()">Pedir la cuenta al mozo</button>
+        <div>
+          <button type="button" class="btn btn-ok" style="width:100%" onclick="pagarAhora()">Pagar ahora</button>
         </div>
       </div>
     </div>
@@ -464,23 +462,6 @@
         .forEach((id) => { document.getElementById(id).value = '' })
       mostrarPedidoActivo(data.pedido)
       mostrarAviso('Pago aprobado')
-    }
-
-    async function llamarMozo() {
-      const res = await fetch(`/api/mesas/${encodeURIComponent(MESA_CODIGO)}/llamar-mozo`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ motivo: 'Cliente solicita atención en mesa' })
-      })
-      if (res.ok) mostrarAviso('Avisamos al mozo en tiempo real')
-    }
-
-    async function pedirCuentaMozo() {
-      const res = await fetch(`/api/mesas/${encodeURIComponent(MESA_CODIGO)}/pedir-cuenta`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-      if (res.ok) mostrarAviso('El mozo ya recibió tu solicitud de cuenta')
     }
 
     function ponerEstrellas(n) {

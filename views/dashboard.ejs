@@ -23,19 +23,48 @@
     <section class="resumen-tira" id="listaResumen"></section>
         <div class="tabs">
           <button type="button" class="tab-btn active" onclick="cambiarPestana('pedidos', this)">Pedidos</button>
+          <button type="button" class="tab-btn" onclick="cambiarPestana('ingresos', this)">Ingresos</button>
           <button type="button" class="tab-btn" onclick="cambiarPestana('carta', this)">Gestionar carta</button>
           <button type="button" class="tab-btn" onclick="cambiarPestana('resenas', this)">Reseñas</button>
           <button type="button" class="tab-btn" onclick="cambiarPestana('mesas', this)">Mesas</button>
         </div>
 
         <section id="tab-pedidos" class="panel panel-tab active">
-          <h3 style="margin-top:0">Últimos pedidos</h3>
+          <div class="panel-head">
+            <h3 style="margin:0">Últimos pedidos</h3>
+            <select id="filtroPedidosAdmin" onchange="renderizarTablaPedidos()" style="width:auto;min-width:170px">
+              <option value="TODOS">Todos los pedidos</option>
+              <option value="PAGADOS">Pagados</option>
+              <option value="PENDIENTES">Pendientes de cobro</option>
+              <option value="COCINA">En cocina / listos</option>
+              <option value="CANCELADO">Cancelados</option>
+            </select>
+          </div>
           <table>
             <thead>
-              <tr><th>Código</th><th>Mesa</th><th>Estado</th><th>Total</th><th>Pago</th></tr>
+              <tr><th>Código</th><th>Mesa</th><th>Platos</th><th>Estado</th><th>Total</th><th>Pago</th></tr>
             </thead>
             <tbody id="tablaPedidos"></tbody>
           </table>
+        </section>
+
+        <section id="tab-ingresos" class="panel panel-tab">
+          <h3 style="margin-top:0">Ingresos y rendimiento</h3>
+          <div id="ingresosResumen" class="ingresos-resumen"></div>
+          <div class="ingresos-grid">
+            <div class="bloque-analitica">
+              <h4>Cobros por método de pago</h4>
+              <div id="listaMetodosPago"></div>
+            </div>
+            <div class="bloque-analitica">
+              <h4>Platos con más ventas</h4>
+              <div id="listaTopPlatos"></div>
+            </div>
+          </div>
+          <div class="bloque-analitica">
+            <h4>Ingresos de los últimos 7 días</h4>
+            <div id="listaIngresosDias"></div>
+          </div>
         </section>
 
         <section id="tab-carta" class="panel panel-tab">
@@ -150,40 +179,32 @@
 
       const r = panel.resumen
       const datos = [
-        ['Ingresos pagados', formatoPrecio(r.ingresos)],
-        ['Pedidos totales', r.totalPedidos],
-        ['En cocina ahora', r.enCocina],
-        ['Mesas ocupadas', `${r.mesasOcupadas} / ${r.totalMesas}`],
-        ['Calificación', `${r.promedioEstrellas} / 5 (${r.totalResenas})`]
+        ['Ingresos de hoy', formatoPrecio(r.ingresosHoy), `${r.pedidosPagadosHoy || 0} cobrados hoy`],
+        ['Ingresos totales', formatoPrecio(r.ingresos), `Ticket prom. ${formatoPrecio(r.ticketPromedio)}`],
+        ['Por cobrar', formatoPrecio(r.pendientesCobroTotal), `${r.pendientesCobroCount || 0} pedido(s) activo(s)`],
+        ['Pedidos hoy / total', `${r.pedidosHoy || 0} / ${r.totalPedidos}`, `${r.enCocina} en cocina · ${r.listos} listos`],
+        ['Salón y calificación', `${r.mesasOcupadas} / ${r.totalMesas}`, `★ ${r.promedioEstrellas}/5 (${r.totalResenas} reseñas)`]
       ]
       const listaResumen = document.getElementById('listaResumen')
       listaResumen.innerHTML = ''
-      datos.forEach(([etiqueta, valor]) => {
+      datos.forEach(([etiqueta, valor, detalle]) => {
         const tarjeta = document.createElement('div')
         tarjeta.className = 'tarjeta-dato'
         const span = document.createElement('span')
         span.textContent = etiqueta
         const fuerte = document.createElement('strong')
         fuerte.textContent = valor
+        const sub = document.createElement('small')
+        sub.textContent = detalle
         tarjeta.appendChild(span)
         tarjeta.appendChild(fuerte)
+        tarjeta.appendChild(sub)
         listaResumen.appendChild(tarjeta)
       })
 
-      const tablaPedidos = document.getElementById('tablaPedidos')
-      tablaPedidos.innerHTML = ''
-      panel.ultimosPedidos.forEach((p) => {
-        const tr = document.createElement('tr')
-        const pagoTxt = (p.pagado || p.estado === 'PAGADO')
-          ? `Pagado (${p.metodoPago || '-'})`
-          : 'Pendiente'
-        ;[p.codigo, p.mesaCodigo, p.estado, formatoPrecio(p.total), pagoTxt].forEach((v) => {
-          const td = document.createElement('td')
-          td.textContent = v
-          tr.appendChild(td)
-        })
-        tablaPedidos.appendChild(tr)
-      })
+      ultimosPedidosCache = panel.ultimosPedidos || []
+      renderizarTablaPedidos()
+      renderizarIngresos(panel)
 
       renderizarTablaCarta()
 
@@ -315,7 +336,142 @@
     }
 
     let platosCarta = []
+    let ultimosPedidosCache = []
     let editandoPlatoId = null
+
+    function renderizarTablaPedidos() {
+      const tablaPedidos = document.getElementById('tablaPedidos')
+      const filtro = document.getElementById('filtroPedidosAdmin').value
+      const filtrados = ultimosPedidosCache.filter((p) => {
+        const pagado = Boolean(p.pagado || p.estado === 'PAGADO')
+        if (filtro === 'PAGADOS') return pagado
+        if (filtro === 'PENDIENTES') return !pagado && p.estado !== 'CANCELADO'
+        if (filtro === 'COCINA') return ['CREADO', 'EN_COCINA', 'LISTO'].includes(p.estado)
+        if (filtro === 'CANCELADO') return p.estado === 'CANCELADO'
+        return true
+      })
+
+      tablaPedidos.innerHTML = ''
+      if (filtrados.length === 0) {
+        const tr = document.createElement('tr')
+        const td = document.createElement('td')
+        td.colSpan = 6
+        td.className = 'muted'
+        td.textContent = 'No hay pedidos para mostrar con este filtro.'
+        tr.appendChild(td)
+        tablaPedidos.appendChild(tr)
+        return
+      }
+
+      filtrados.forEach((p) => {
+        const tr = document.createElement('tr')
+        const pagado = Boolean(p.pagado || p.estado === 'PAGADO')
+        const pagoTxt = pagado ? `Pagado (${p.metodoPago || '-'})` : 'Pendiente'
+        const platosTxt = (p.items || []).map((i) => `${i.cantidad}x ${i.nombre}`).join(', ') || '-'
+        ;[p.codigo, p.mesaCodigo, platosTxt, p.estado, formatoPrecio(p.total), pagoTxt].forEach((v) => {
+          const td = document.createElement('td')
+          td.textContent = v
+          tr.appendChild(td)
+        })
+        tablaPedidos.appendChild(tr)
+      })
+    }
+
+    function crearBarraAnalitica(titulo, derecha, porcentaje, claseExtra = '') {
+      const fila = document.createElement('div')
+      fila.className = 'barra-fila'
+      const meta = document.createElement('div')
+      meta.className = 'barra-meta'
+      const izq = document.createElement('span')
+      izq.textContent = titulo
+      const der = document.createElement('strong')
+      der.textContent = derecha
+      meta.appendChild(izq)
+      meta.appendChild(der)
+
+      const pista = document.createElement('div')
+      pista.className = 'barra-pista'
+      const relleno = document.createElement('div')
+      relleno.className = `barra-relleno ${claseExtra}`.trim()
+      relleno.style.width = `${Math.min(100, Math.max(0, porcentaje))}%`
+      pista.appendChild(relleno)
+
+      fila.appendChild(meta)
+      fila.appendChild(pista)
+      return fila
+    }
+
+    function renderizarIngresos(panel) {
+      const r = panel.resumen
+      const resumenBox = document.getElementById('ingresosResumen')
+      resumenBox.innerHTML = ''
+      ;[
+        ['Ingresos de hoy', formatoPrecio(r.ingresosHoy), `${r.pedidosPagadosHoy || 0} pedido(s) cobrado(s)`],
+        ['Últimos 7 días', formatoPrecio(r.ingresosSemana), 'Acumulado semanal cobrado'],
+        ['Total histórico', formatoPrecio(r.ingresos), `${r.pedidosPagados} pedido(s) pagado(s)`],
+        ['Ticket y preparación', formatoPrecio(r.ticketPromedio), `Prep. promedio ~${r.tiempoPromedioMin || 0} min`]
+      ].forEach(([lbl, val, sub]) => {
+        const card = document.createElement('div')
+        card.className = 'ingreso-card'
+        const s = document.createElement('span')
+        s.textContent = lbl
+        const st = document.createElement('strong')
+        st.textContent = val
+        const sm = document.createElement('small')
+        sm.textContent = sub
+        card.appendChild(s)
+        card.appendChild(st)
+        card.appendChild(sm)
+        resumenBox.appendChild(card)
+      })
+
+      const metodosBox = document.getElementById('listaMetodosPago')
+      metodosBox.innerHTML = ''
+      const maxMetodo = Math.max(1, ...(panel.desgloseMetodos || []).map((m) => m.total))
+      ;(panel.desgloseMetodos || []).forEach((m) => {
+        metodosBox.appendChild(
+          crearBarraAnalitica(
+            `${m.metodo} (${m.cantidad})`,
+            formatoPrecio(m.total),
+            m.total > 0 ? (m.total / maxMetodo) * 100 : 0,
+            'ok'
+          )
+        )
+      })
+
+      const topBox = document.getElementById('listaTopPlatos')
+      topBox.innerHTML = ''
+      const populares = panel.platosPopulares || []
+      if (populares.length === 0) {
+        topBox.innerHTML = '<div class="muted">Aún no hay ventas registradas.</div>'
+      } else {
+        const maxCant = Math.max(1, ...populares.map((p) => p.cantidad))
+        populares.forEach((p) => {
+          topBox.appendChild(
+            crearBarraAnalitica(
+              `${p.nombre} (${p.cantidad} u.)`,
+              formatoPrecio(p.ingresos),
+              (p.cantidad / maxCant) * 100
+            )
+          )
+        })
+      }
+
+      const diasBox = document.getElementById('listaIngresosDias')
+      diasBox.innerHTML = ''
+      const dias = panel.ingresosPorDia || []
+      const maxDia = Math.max(1, ...dias.map((d) => d.ingresos))
+      dias.forEach((d) => {
+        diasBox.appendChild(
+          crearBarraAnalitica(
+            `${d.etiqueta} (${d.pedidos} cobros)`,
+            formatoPrecio(d.ingresos),
+            d.ingresos > 0 ? (d.ingresos / maxDia) * 100 : 0,
+            'ok'
+          )
+        )
+      })
+    }
 
     function normalizarTexto(s = '') {
       return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
