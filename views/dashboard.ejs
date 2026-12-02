@@ -56,15 +56,21 @@
               </select>
               <input id="precioPlato" type="number" step="0.5" min="1" placeholder="Precio (S/)" required>
               <input id="tiempoPlato" type="number" min="1" value="10" placeholder="Minutos prep">
-              <button type="submit" id="btnGuardarPlato" class="btn btn-primary">Guardar plato</button>
-              <button type="button" id="btnCancelarPlato" class="btn" style="display:none" onclick="cancelarEdicionPlato()">Cancelar</button>
             </div>
-            <input id="descripcionPlato" type="text" placeholder="Descripción breve" style="margin-bottom:10px">
+            <div class="form-row">
+              <input id="descripcionPlato" type="text" placeholder="Descripción breve">
+              <input id="imagenPlato" type="text" placeholder="URL de imagen (opcional)">
+              <input id="archivoImagenPlato" type="file" accept="image/*" title="Subir imagen (opcional)" style="padding:7px">
+              <div style="display:flex;gap:8px">
+                <button type="submit" id="btnGuardarPlato" class="btn btn-primary" style="flex:1">Guardar plato</button>
+                <button type="button" id="btnCancelarPlato" class="btn" style="display:none" onclick="cancelarEdicionPlato()">Cancelar</button>
+              </div>
+            </div>
           </form>
           <div id="msgPlato" class="msg" style="margin-bottom:14px"></div>
           <table>
             <thead>
-              <tr><th>Plato</th><th>Categoría</th><th>Precio</th><th>Prep</th><th>Estado</th><th>Acciones</th></tr>
+              <tr><th>Foto</th><th>Plato</th><th>Categoría</th><th>Precio</th><th>Prep</th><th>Estado</th><th>Acciones</th></tr>
             </thead>
             <tbody id="tablaCarta"></tbody>
           </table>
@@ -76,8 +82,17 @@
         </section>
 
         <section id="tab-mesas" class="panel panel-tab">
-          <h3 style="margin-top:0">Mesas del salón</h3>
-          <div id="listaMesas" class="mesas-grid"></div>
+          <h3 style="margin-top:0">Gestionar mesas del salón</h3>
+          <form id="formMesa" class="form-row" style="margin-bottom:10px">
+            <select id="pisoMesa">
+              <option value="1">Piso 1</option>
+              <option value="2">Piso 2</option>
+            </select>
+            <input id="capacidadMesa" type="number" min="1" max="20" value="4" placeholder="Capacidad (personas)" required>
+            <button type="submit" class="btn btn-primary">Agregar mesa</button>
+          </form>
+          <div id="msgMesa" class="msg" style="margin-bottom:14px"></div>
+          <div id="listaMesas" class="mesas-grid" style="grid-template-columns:repeat(auto-fill, minmax(220px, 1fr))"></div>
         </section>
       </div>
 
@@ -161,6 +176,18 @@
       tablaCarta.innerHTML = ''
       platos.forEach((pl) => {
         const tr = document.createElement('tr')
+        const tdFoto = document.createElement('td')
+        if (pl.imagen) {
+          const img = document.createElement('img')
+          img.className = 'plato-thumb'
+          img.src = pl.imagen
+          img.alt = pl.nombre
+          img.onerror = () => { tdFoto.textContent = '-' }
+          tdFoto.appendChild(img)
+        } else {
+          tdFoto.textContent = '-'
+        }
+        tr.appendChild(tdFoto)
         ;[
           pl.nombre,
           pl.categoria,
@@ -219,11 +246,73 @@
       const listaMesas = document.getElementById('listaMesas')
       listaMesas.innerHTML = ''
       mesas.forEach((m) => {
-        const a = document.createElement('a')
-        a.href = `/mesa/${encodeURIComponent(m.codigo)}`
-        a.className = 'btn'
-        a.textContent = `${m.codigo} (${m.estado})`
-        listaMesas.appendChild(a)
+        const card = document.createElement('div')
+        card.className = 'mesa-admin-card'
+
+        const head = document.createElement('div')
+        head.style.display = 'flex'
+        head.style.justifyContent = 'space-between'
+        head.style.alignItems = 'center'
+        const titulo = document.createElement('strong')
+        titulo.textContent = m.codigo
+        const piso = document.createElement('span')
+        piso.className = 'muted'
+        piso.textContent = `Piso ${m.piso}`
+        head.appendChild(titulo)
+        head.appendChild(piso)
+
+        const capRow = document.createElement('div')
+        capRow.className = 'cap-ctrl'
+        const capLbl = document.createElement('span')
+        capLbl.textContent = 'Personas:'
+        const capBtns = document.createElement('div')
+        capBtns.className = 'cap-btns'
+
+        const btnMenos = document.createElement('button')
+        btnMenos.type = 'button'
+        btnMenos.className = 'btn'
+        btnMenos.textContent = '-'
+        btnMenos.onclick = () => actualizarMesa(m.codigo, { capacidad: Math.max(1, m.capacidad - 1) })
+
+        const capVal = document.createElement('strong')
+        capVal.textContent = m.capacidad
+
+        const btnMas = document.createElement('button')
+        btnMas.type = 'button'
+        btnMas.className = 'btn'
+        btnMas.textContent = '+'
+        btnMas.onclick = () => actualizarMesa(m.codigo, { capacidad: Math.min(20, m.capacidad + 1) })
+
+        capBtns.appendChild(btnMenos)
+        capBtns.appendChild(capVal)
+        capBtns.appendChild(btnMas)
+        capRow.appendChild(capLbl)
+        capRow.appendChild(capBtns)
+
+        const sel = document.createElement('select')
+        ;[
+          ['LIBRE', 'Disponible'],
+          ['OCUPADA', 'Ocupada'],
+          ['NO_DISPONIBLE', 'No disponible']
+        ].forEach(([val, txt]) => {
+          const opt = document.createElement('option')
+          opt.value = val
+          opt.textContent = txt
+          sel.appendChild(opt)
+        })
+        if (m.estado === 'PIDIENDO_CUENTA') {
+          const optCuenta = document.createElement('option')
+          optCuenta.value = 'PIDIENDO_CUENTA'
+          optCuenta.textContent = 'Pidiendo cuenta'
+          sel.appendChild(optCuenta)
+        }
+        sel.value = m.estado
+        sel.onchange = () => actualizarMesa(m.codigo, { estado: sel.value })
+
+        card.appendChild(head)
+        card.appendChild(capRow)
+        card.appendChild(sel)
+        listaMesas.appendChild(card)
       })
     }
 
@@ -244,6 +333,8 @@
       document.getElementById('precioPlato').value = pl.precio
       document.getElementById('tiempoPlato').value = pl.tiempoPrepMin
       document.getElementById('descripcionPlato').value = pl.descripcion || ''
+      document.getElementById('imagenPlato').value = pl.imagen || ''
+      document.getElementById('archivoImagenPlato').value = ''
       document.getElementById('btnGuardarPlato').textContent = 'Actualizar plato'
       document.getElementById('btnCancelarPlato').style.display = 'inline-flex'
     }
@@ -255,6 +346,26 @@
       document.getElementById('btnGuardarPlato').textContent = 'Guardar plato'
       document.getElementById('btnCancelarPlato').style.display = 'none'
     }
+
+    document.getElementById('archivoImagenPlato').addEventListener('change', (e) => {
+      const file = e.target.files?.[0]
+      if (!file) return
+      const reader = new FileReader()
+      reader.onload = () => {
+        const img = new Image()
+        img.onload = () => {
+          const maxW = 640
+          const scale = img.width > maxW ? maxW / img.width : 1
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.round(img.width * scale)
+          canvas.height = Math.round(img.height * scale)
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+          document.getElementById('imagenPlato').value = canvas.toDataURL('image/jpeg', 0.8)
+        }
+        img.src = reader.result
+      }
+      reader.readAsDataURL(file)
+    })
 
     document.getElementById('formPlato').addEventListener('submit', async (e) => {
       e.preventDefault()
@@ -273,7 +384,8 @@
           categoria: document.getElementById('categoriaPlato').value,
           precio: Number(document.getElementById('precioPlato').value),
           tiempoPrepMin: Number(document.getElementById('tiempoPlato').value),
-          descripcion: document.getElementById('descripcionPlato').value
+          descripcion: document.getElementById('descripcionPlato').value,
+          imagen: document.getElementById('imagenPlato').value.trim()
         })
       })
       const data = await res.json()
@@ -286,6 +398,47 @@
       mostrarMensajePlato(eraEdicion ? 'Plato actualizado en la carta' : 'Plato agregado a la carta')
       cargarPanel()
     })
+
+    function mostrarMensajeMesa(texto, esError = false) {
+      const box = document.getElementById('msgMesa')
+      box.className = 'msg ' + (esError ? 'error' : 'ok')
+      box.textContent = texto
+      setTimeout(() => { box.className = 'msg'; box.textContent = '' }, 3000)
+    }
+
+    document.getElementById('formMesa').addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const res = await fetch('/api/mesas', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          piso: Number(document.getElementById('pisoMesa').value),
+          capacidad: Number(document.getElementById('capacidadMesa').value)
+        })
+      })
+      const data = await res.json()
+      if (!res.ok) return mostrarMensajeMesa(data.message || 'No se pudo agregar mesa', true)
+      mostrarMensajeMesa(data.message || 'Mesa agregada')
+      cargarPanel()
+    })
+
+    async function actualizarMesa(codigo, patch) {
+      const res = await fetch(`/api/mesas/${encodeURIComponent(codigo)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(patch)
+      })
+      const data = await res.json()
+      if (!res.ok) return mostrarMensajeMesa(data.message || 'Error al actualizar mesa', true)
+      mostrarMensajeMesa(data.message || 'Mesa actualizada')
+      cargarPanel()
+    }
 
     async function cambiarDisponibilidad(pl) {
       const res = await fetch(`/api/platos/${encodeURIComponent(pl.id)}`, {

@@ -251,6 +251,15 @@
         tarjeta.className = 'plato-card'
 
         const arriba = document.createElement('div')
+        if (p.imagen) {
+          const img = document.createElement('img')
+          img.className = 'plato-img'
+          img.src = p.imagen
+          img.alt = p.nombre
+          img.loading = 'lazy'
+          img.onerror = () => img.remove()
+          arriba.appendChild(img)
+        }
         const cabeza = document.createElement('div')
         cabeza.className = 'plato-head'
         const titulo = document.createElement('div')

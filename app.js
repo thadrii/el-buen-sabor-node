@@ -45,6 +45,9 @@ app.get('/mesa/:codigo', async (req, res) => {
   if (!mesa) {
     return res.status(404).render('index', { errorMesa: `La mesa ${codigo} no existe` })
   }
+  if (mesa.estado === 'NO_DISPONIBLE') {
+    return res.status(403).render('index', { errorMesa: `La mesa ${codigo} no está disponible en este momento` })
+  }
   res.render('mesa', { mesaCodigo: mesa.codigo, mesa })
 })
 

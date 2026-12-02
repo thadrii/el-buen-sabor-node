@@ -253,6 +253,45 @@ body.has-cart { padding-bottom: 92px; }
   transform: translateY(-2px);
 }
 
+.mesa-card.inactiva {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: var(--surface-2);
+}
+.mesa-card.inactiva:hover {
+  transform: none;
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+
+.mesa-admin-card {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cap-ctrl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.cap-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cap-btns .btn {
+  padding: 4px 10px;
+}
+
 .mesa-code { font-weight: 700; font-size: 15px; }
 .mesa-meta { font-size: 12px; color: var(--text-muted); }
 
@@ -549,6 +588,25 @@ input:focus, select:focus, textarea:focus {
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
+}
+
+.plato-img {
+  width: 100%;
+  height: 145px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  display: block;
+  background: var(--surface-2);
+}
+
+.plato-thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  display: block;
 }
 
 .plato-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }

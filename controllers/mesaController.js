@@ -55,6 +55,28 @@ exports.pedirCuenta = async (req, res) => {
   }
 }
 
+exports.createMesa = async (req, res) => {
+  try {
+    const mesa = await mesaService.createMesa(req.body)
+    const io = req.app.get('io')
+    if (io) io.emit('mesasActualizadas')
+    res.status(201).json({ message: `Mesa ${mesa.codigo} agregada`, mesa })
+  } catch (error) {
+    res.status(400).json({ message: error.message })
+  }
+}
+
+exports.updateMesa = async (req, res) => {
+  try {
+    const mesa = await mesaService.actualizarMesa(req.params.codigo, req.body)
+    const io = req.app.get('io')
+    if (io) io.emit('mesasActualizadas')
+    res.status(200).json({ message: `Mesa ${mesa.codigo} actualizada`, mesa })
+  } catch (error) {
+    res.status(400).json({ message: error.message })
+  }
+}
+
 exports.atenderMesa = async (req, res) => {
   try {
     const mesa = await mesaService.atenderLlamado(req.params.codigo)

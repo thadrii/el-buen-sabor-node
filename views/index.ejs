@@ -44,9 +44,10 @@
         const grid = document.getElementById('mesasGrid')
         grid.innerHTML = ''
         mesas.forEach((m) => {
-          const a = document.createElement('a')
-          a.href = `/mesa/${encodeURIComponent(m.codigo)}`
-          a.className = 'mesa-card'
+          const noDisponible = m.estado === 'NO_DISPONIBLE'
+          const card = document.createElement(noDisponible ? 'div' : 'a')
+          if (!noDisponible) card.href = `/mesa/${encodeURIComponent(m.codigo)}`
+          card.className = noDisponible ? 'mesa-card inactiva' : 'mesa-card'
 
           const code = document.createElement('span')
           code.className = 'mesa-code'
@@ -59,20 +60,22 @@
           const estado = document.createElement('span')
           const estadoCls = m.estado === 'LIBRE'
             ? 'estado-libre'
-            : m.estado === 'PIDIENDO_CUENTA'
+            : (m.estado === 'PIDIENDO_CUENTA' || noDisponible)
               ? 'estado-cuenta'
               : 'estado-ocupada'
           estado.className = `estado-txt ${estadoCls}`
           estado.textContent = m.estado === 'LIBRE'
             ? 'Disponible'
-            : m.estado === 'PIDIENDO_CUENTA'
-              ? 'Pidiendo cuenta'
-              : 'Ocupada'
+            : noDisponible
+              ? 'No disponible'
+              : m.estado === 'PIDIENDO_CUENTA'
+                ? 'Pidiendo cuenta'
+                : 'Ocupada'
 
-          a.appendChild(code)
-          a.appendChild(meta)
-          a.appendChild(estado)
-          grid.appendChild(a)
+          card.appendChild(code)
+          card.appendChild(meta)
+          card.appendChild(estado)
+          grid.appendChild(card)
         })
       } catch (err) {
         document.getElementById('mesasGrid').textContent = 'No se pudieron cargar las mesas.'

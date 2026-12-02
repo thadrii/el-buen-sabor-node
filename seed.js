@@ -56,6 +56,7 @@ async function ensureSeedPlatos() {
       precio: 14.0,
       tiempoPrepMin: 8,
       etiquetas: ['rapido', 'ligero', 'frio', 'entrada', 'tradicional'],
+      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Causa_rellena_20100314.JPG/960px-Causa_rellena_20100314.JPG',
       activo: true
     },
     {
@@ -65,6 +66,7 @@ async function ensureSeedPlatos() {
       precio: 18.0,
       tiempoPrepMin: 12,
       etiquetas: ['compartir', 'entrada', 'parrilla', 'tradicional'],
+      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Anticucho_del_Per%C3%BA.JPG/960px-Anticucho_del_Per%C3%BA.JPG',
       activo: true
     },
     {
@@ -74,6 +76,7 @@ async function ensureSeedPlatos() {
       precio: 13.0,
       tiempoPrepMin: 7,
       etiquetas: ['rapido', 'compartir', 'entrada', 'economico'],
+      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Teque%C3%B1os_v%C3%A9n%C3%A9zu%C3%A9liens_%C3%A0_Arepado_%28Lyon%29%2C_avril_2019_%282%29.jpg/960px-Teque%C3%B1os_v%C3%A9n%C3%A9zu%C3%A9liens_%C3%A0_Arepado_%28Lyon%29%2C_avril_2019_%282%29.jpg',
       activo: true
     },
     {
@@ -83,6 +86,7 @@ async function ensureSeedPlatos() {
       precio: 29.0,
       tiempoPrepMin: 15,
       etiquetas: ['abundante', 'carne', 'tradicional', 'favorito'],
+      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Lomo_saltado_arroz_amarillo.JPG/960px-Lomo_saltado_arroz_amarillo.JPG',
       activo: true
     },
     {
@@ -92,6 +96,7 @@ async function ensureSeedPlatos() {
       precio: 32.0,
       tiempoPrepMin: 10,
       etiquetas: ['rapido', 'ligero', 'frio', 'pescado', 'tradicional'],
+      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Ceviche_peruano.jpg/960px-Ceviche_peruano.jpg',
       activo: true
     },
     {
@@ -101,6 +106,7 @@ async function ensureSeedPlatos() {
       precio: 27.0,
       tiempoPrepMin: 14,
       etiquetas: ['abundante', 'carne', 'favorito'],
+      imagen: 'https://upload.wikimedia.org/wikipedia/commons/4/47/Milanesa_napolitana_%281%29.jpg',
       activo: true
     },
     {
@@ -110,6 +116,7 @@ async function ensureSeedPlatos() {
       precio: 24.0,
       tiempoPrepMin: 11,
       etiquetas: ['rapido', 'tradicional', 'economico'],
+      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Aj%C3%AD_de_gallina_%28gourmet%29-b.jpg/960px-Aj%C3%AD_de_gallina_%28gourmet%29-b.jpg',
       activo: true
     },
     {
@@ -119,6 +126,7 @@ async function ensureSeedPlatos() {
       precio: 25.0,
       tiempoPrepMin: 12,
       etiquetas: ['abundante', 'tradicional'],
+      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Arroz_con_pollo_y_papa_a_la_huancaina.JPG/960px-Arroz_con_pollo_y_papa_a_la_huancaina.JPG',
       activo: true
     },
     {
@@ -128,6 +136,7 @@ async function ensureSeedPlatos() {
       precio: 7.0,
       tiempoPrepMin: 2,
       etiquetas: ['rapido', 'frio', 'bebida', 'sed', 'tradicional'],
+      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Chicha_maiz_morado.jpg/960px-Chicha_maiz_morado.jpg',
       activo: true
     },
     {
@@ -137,6 +146,7 @@ async function ensureSeedPlatos() {
       precio: 6.5,
       tiempoPrepMin: 1,
       etiquetas: ['rapido', 'frio', 'bebida', 'sed'],
+      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/IncaKolaBottleGlass.jpg/960px-IncaKolaBottleGlass.jpg',
       activo: true
     },
     {
@@ -146,6 +156,7 @@ async function ensureSeedPlatos() {
       precio: 12.0,
       tiempoPrepMin: 3,
       etiquetas: ['rapido', 'dulce', 'postre', 'tradicional'],
+      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Suspiro_de_lime%C3%B1a.JPG/960px-Suspiro_de_lime%C3%B1a.JPG',
       activo: true
     },
     {
@@ -155,6 +166,7 @@ async function ensureSeedPlatos() {
       precio: 11.0,
       tiempoPrepMin: 3,
       etiquetas: ['rapido', 'dulce', 'postre', 'ligero'],
+      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Homemade_Flan.jpg/960px-Homemade_Flan.jpg',
       activo: true
     }
   ])

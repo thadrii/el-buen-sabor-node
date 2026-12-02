@@ -41,6 +41,9 @@ class PedidoService {
     if (!mesa) {
       throw new Error('Mesa no encontrada')
     }
+    if (mesa.estado === 'NO_DISPONIBLE') {
+      throw new Error('Esta mesa no está disponible en este momento')
+    }
     if (!Array.isArray(items) || items.length === 0) {
       throw new Error('Debe agregar al menos un plato al pedido')
     }

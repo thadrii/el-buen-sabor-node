@@ -21,6 +21,7 @@ class PlatoService {
     const etiquetas = Array.isArray(data.etiquetas)
       ? data.etiquetas.map((t) => String(t).trim().toLowerCase()).filter(Boolean)
       : []
+    const imagen = typeof data.imagen === 'string' ? data.imagen.trim() : ''
 
     if (!nombre || !Number.isFinite(precio) || precio <= 0) {
       throw new Error('Nombre y precio válido (> 0) son obligatorios')
@@ -33,6 +34,7 @@ class PlatoService {
       precio: Number(precio.toFixed(2)),
       tiempoPrepMin,
       etiquetas,
+      imagen,
       activo: data.activo !== undefined ? Boolean(data.activo) : true
     })
     return plato.save()
@@ -64,6 +66,7 @@ class PlatoService {
     if (Array.isArray(data.etiquetas)) {
       patch.etiquetas = data.etiquetas.map((t) => String(t).trim().toLowerCase()).filter(Boolean)
     }
+    if (typeof data.imagen === 'string') patch.imagen = data.imagen.trim()
     if (data.activo !== undefined) patch.activo = Boolean(data.activo)
 
     return Plato.findByIdAndUpdate(id, patch, { returnDocument: 'after' })
