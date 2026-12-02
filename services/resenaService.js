@@ -2,8 +2,7 @@ const Resena = require('../models/resenaModel')
 
 class ResenaService {
   async getAll() {
-    const resenas = await Resena.find()
-    return resenas.sort((a, b) => b.createdAt - a.createdAt)
+    return Resena.find({}).sort({ createdAt: -1 })
   }
 
   async create({ pedidoId = null, mesaCodigo, estrellas, comentario = '' }) {
@@ -15,12 +14,13 @@ class ResenaService {
       ? mesaCodigo.trim().toUpperCase()
       : 'MESA-01'
 
-    return Resena.create({
+    const resena = new Resena({
       pedidoId,
       mesaCodigo: codigo,
       estrellas: rating,
       comentario: typeof comentario === 'string' ? comentario.trim().slice(0, 300) : ''
     })
+    return resena.save()
   }
 
   async getResumen() {

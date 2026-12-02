@@ -23,7 +23,7 @@ exports.createResena = async (req, res) => {
 
     const io = req.app.get('io')
     if (io) {
-      io.to('role:admin').emit('resenaNueva', { resena, resumen })
+      io.emit('resenasActualizadas')
     }
 
     res.status(201).json({ message: '¡Gracias por tu calificación!', resena, resumen })

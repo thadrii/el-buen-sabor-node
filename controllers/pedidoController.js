@@ -50,14 +50,9 @@ exports.createPedido = async (req, res) => {
 
     const io = req.app.get('io')
     if (io) {
-      io.to('role:cocinero').to('role:mozo').to('role:admin').emit('pedidoNuevo', {
-        pedido,
-        mesa,
-        esAdicional
-      })
-      io.to('role:mozo').to('role:admin').emit('mesaActualizada', mesa)
-      io.to(`mesa:${pedido.mesaCodigo}`).emit('pedidoActualizado', pedido)
-      io.to(`mesa:${pedido.mesaCodigo}`).emit('mesaActualizada', mesa)
+      io.emit('pedidoNuevo', pedido)
+      io.emit('pedidosActualizados')
+      io.emit('mesasActualizadas')
     }
 
     res.status(201).json({
@@ -77,20 +72,8 @@ exports.actualizarEstado = async (req, res) => {
 
     const io = req.app.get('io')
     if (io) {
-      io.to('role:cocinero').to('role:mozo').to('role:admin').emit('pedidoActualizado', pedido)
-      io.to(`mesa:${pedido.mesaCodigo}`).emit('pedidoActualizado', pedido)
-
-      if (pedido.estado === 'LISTO') {
-        io.to('role:mozo').to('role:admin').emit('pedidoListo', {
-          pedido,
-          mensaje: `${pedido.mesaCodigo} listo para llevar (${pedido.codigo})`
-        })
-      }
-
-      if (mesa) {
-        io.to('role:mozo').to('role:admin').emit('mesaActualizada', mesa)
-        io.to(`mesa:${pedido.mesaCodigo}`).emit('mesaActualizada', mesa)
-      }
+      io.emit('pedidosActualizados')
+      io.emit('mesasActualizadas')
     }
 
     res.status(200).json({ message: `Pedido actualizado a ${pedido.estado}`, pedido })
@@ -106,10 +89,8 @@ exports.pagarPedido = async (req, res) => {
 
     const io = req.app.get('io')
     if (io) {
-      io.to('role:cocinero').to('role:mozo').to('role:admin').emit('pedidoPagado', { pedido, mesa })
-      io.to('role:mozo').to('role:admin').emit('mesaActualizada', mesa)
-      io.to(`mesa:${pedido.mesaCodigo}`).emit('pedidoActualizado', pedido)
-      io.to(`mesa:${pedido.mesaCodigo}`).emit('mesaActualizada', mesa)
+      io.emit('pedidosActualizados')
+      io.emit('mesasActualizadas')
     }
 
     res.status(200).json({

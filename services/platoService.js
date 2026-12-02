@@ -1,10 +1,11 @@
+const mongoose = require('mongoose')
 const Plato = require('../models/platoModel')
 
 const CATEGORIAS_VALIDAS = ['Entradas', 'Platos', 'Bebidas', 'Postres']
 
 class PlatoService {
   async getAll() {
-    return Plato.find()
+    return Plato.find({})
   }
 
   async getActivos() {
@@ -12,6 +13,7 @@ class PlatoService {
   }
 
   async getById(id) {
+    if (!mongoose.isValidObjectId(id)) return null
     return Plato.findById(id)
   }
 
@@ -24,25 +26,27 @@ class PlatoService {
     const etiquetas = Array.isArray(data.etiquetas)
       ? data.etiquetas.map((t) => String(t).trim().toLowerCase()).filter(Boolean)
       : []
-    const icono = typeof data.icono === 'string' && data.icono.trim() ? data.icono.trim() : '🍽️'
 
     if (!nombre || !Number.isFinite(precio) || precio <= 0) {
       throw new Error('Nombre y precio válido (> 0) son obligatorios')
     }
 
-    return Plato.create({
+    const plato = new Plato({
       nombre,
       descripcion,
       categoria,
       precio: Number(precio.toFixed(2)),
       tiempoPrepMin,
       etiquetas,
-      icono,
       activo: data.activo !== undefined ? Boolean(data.activo) : true
     })
+    return plato.save()
   }
 
   async update(id, data) {
+    if (!mongoose.isValidObjectId(id)) {
+      throw new Error('Plato no encontrado')
+    }
     const current = await Plato.findById(id)
     if (!current) {
       throw new Error('Plato no encontrado')
@@ -65,14 +69,16 @@ class PlatoService {
     if (Array.isArray(data.etiquetas)) {
       patch.etiquetas = data.etiquetas.map((t) => String(t).trim().toLowerCase()).filter(Boolean)
     }
-    if (typeof data.icono === 'string' && data.icono.trim()) patch.icono = data.icono.trim()
     if (data.activo !== undefined) patch.activo = Boolean(data.activo)
 
-    return Plato.updateById(id, patch)
+    return Plato.findByIdAndUpdate(id, patch, { returnDocument: 'after' })
   }
 
   async remove(id) {
-    const deleted = await Plato.deleteById(id)
+    if (!mongoose.isValidObjectId(id)) {
+      throw new Error('Plato no encontrado')
+    }
+    const deleted = await Plato.findByIdAndDelete(id)
     if (!deleted) {
       throw new Error('Plato no encontrado')
     }

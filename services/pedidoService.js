@@ -1,3 +1,4 @@
+const mongoose = require('mongoose')
 const Pedido = require('../models/pedidoModel')
 const Plato = require('../models/platoModel')
 const Mesa = require('../models/mesaModel')
@@ -18,27 +19,24 @@ const METODOS_PAGO = ['Tarjeta', 'Yape / Plin', 'Efectivo']
 
 class PedidoService {
   async getAll() {
-    const pedidos = await Pedido.find()
-    return pedidos.sort((a, b) => b.createdAt - a.createdAt)
+    return Pedido.find({}).sort({ createdAt: -1 })
   }
 
   async getById(id) {
+    if (!mongoose.isValidObjectId(id)) return null
     return Pedido.findById(id)
   }
 
   async getActivosCocina() {
-    const pedidos = await Pedido.find()
-    return pedidos
-      .filter((p) => p.estado === 'CREADO' || p.estado === 'EN_COCINA')
-      .sort((a, b) => a.createdAt - b.createdAt)
+    return Pedido.find({ estado: { $in: ['CREADO', 'EN_COCINA'] } }).sort({ createdAt: 1 })
   }
 
   async getActivosMozo() {
-    const pedidos = await Pedido.find()
     const activos = ['LISTO', 'EN_COCINA', 'CREADO', 'ENTREGADO']
     const prioridad = { LISTO: 0, EN_COCINA: 1, CREADO: 2, ENTREGADO: 3 }
+    const pedidos = await Pedido.find({ estado: { $in: activos } }).sort({ createdAt: 1 })
     return pedidos
-      .filter((p) => activos.includes(p.estado))
+      .filter((p) => !(p.estado === 'ENTREGADO' && p.pagado))
       .sort((a, b) => prioridad[a.estado] - prioridad[b.estado] || a.createdAt - b.createdAt)
   }
 
@@ -50,7 +48,7 @@ class PedidoService {
     return Pedido.findById(mesa.pedidoActivoId)
   }
 
-  async createPedido({ mesaCodigo, items, notasGenerales = '', creadoPor = 'Cliente QR' }) {
+  async createPedido({ mesaCodigo, items, notasGenerales = '', creadoPor = 'Cliente' }) {
     const codigoMesa = typeof mesaCodigo === 'string' ? mesaCodigo.trim().toUpperCase() : ''
     const mesa = await Mesa.findOne({ codigo: codigoMesa })
     if (!mesa) {
@@ -66,8 +64,8 @@ class PedidoService {
 
     for (const item of items) {
       const cantidad = Number(item.cantidad)
-      if (!item.platoId || !Number.isInteger(cantidad) || cantidad <= 0) {
-        throw new Error('Cada plato debe tener una cantidad entera positiva')
+      if (!item.platoId || !mongoose.isValidObjectId(item.platoId) || !Number.isInteger(cantidad) || cantidad <= 0) {
+        throw new Error('Plato no válido; recarga la página e intenta de nuevo')
       }
       const plato = await Plato.findById(item.platoId)
       if (!plato || !plato.activo) {
@@ -79,7 +77,6 @@ class PedidoService {
       detalleItems.push({
         platoId: plato.id,
         nombre: plato.nombre,
-        icono: plato.icono || '🍽️',
         cantidad,
         precio: plato.precio,
         subtotal,
@@ -89,11 +86,17 @@ class PedidoService {
 
     total = Number(total.toFixed(2))
 
-    // Si la mesa ya tiene un pedido activo no pagado, anexamos los nuevos platos y reenviamos a cocina
     if (mesa.pedidoActivoId) {
       const pedidoActual = await Pedido.findById(mesa.pedidoActivoId)
-      if (pedidoActual && !['PAGADO', 'CANCELADO'].includes(pedidoActual.estado)) {
-        const nuevosItems = [...pedidoActual.items]
+      if (pedidoActual && !pedidoActual.pagado && !['PAGADO', 'CANCELADO'].includes(pedidoActual.estado)) {
+        const nuevosItems = pedidoActual.items.map((x) => ({
+          platoId: x.platoId,
+          nombre: x.nombre,
+          cantidad: x.cantidad,
+          precio: x.precio,
+          subtotal: x.subtotal,
+          notas: x.notas || ''
+        }))
         for (const nuevo of detalleItems) {
           const existente = nuevosItems.find(
             (x) => x.platoId === nuevo.platoId && (x.notas || '') === (nuevo.notas || '')
@@ -110,12 +113,16 @@ class PedidoService {
           ? 'CREADO'
           : pedidoActual.estado
 
-        const pedidoActualizado = await Pedido.updateById(pedidoActual.id, {
-          items: nuevosItems,
-          total: nuevoTotal,
-          estado: estadoReenvio,
-          notasGenerales: notasGenerales ? String(notasGenerales).trim() : pedidoActual.notasGenerales
-        })
+        const pedidoActualizado = await Pedido.findByIdAndUpdate(
+          pedidoActual.id,
+          {
+            items: nuevosItems,
+            total: nuevoTotal,
+            estado: estadoReenvio,
+            notasGenerales: notasGenerales ? String(notasGenerales).trim() : pedidoActual.notasGenerales
+          },
+          { returnDocument: 'after' }
+        )
 
         return { pedido: pedidoActualizado, mesa, esAdicional: true }
       }
@@ -124,34 +131,36 @@ class PedidoService {
     const totalPedidos = await Pedido.countDocuments()
     const codigoPedido = `PED-${String(totalPedidos + 1).padStart(4, '0')}`
 
-    const pedido = await Pedido.create({
+    const pedido = await new Pedido({
       codigo: codigoPedido,
       mesaCodigo: mesa.codigo,
       items: detalleItems,
       notasGenerales: typeof notasGenerales === 'string' ? notasGenerales.trim().slice(0, 200) : '',
       estado: 'CREADO',
+      pagado: false,
       total,
       tiempoEstimadoMin: tiempoEstimado,
-      metodoPago: null,
-      comprobante: null,
-      creadoPor,
-      startedAt: null,
-      readyAt: null,
-      deliveredAt: null,
-      paidAt: null
-    })
+      creadoPor
+    }).save()
 
-    const mesaActualizada = await Mesa.updateById(mesa.id, {
-      estado: 'OCUPADA',
-      pedidoActivoId: pedido.id,
-      llamandoMozo: false,
-      motivoLlamado: null
-    })
+    const mesaActualizada = await Mesa.findByIdAndUpdate(
+      mesa.id,
+      {
+        estado: 'OCUPADA',
+        pedidoActivoId: pedido.id,
+        llamandoMozo: false,
+        motivoLlamado: null
+      },
+      { returnDocument: 'after' }
+    )
 
     return { pedido, mesa: mesaActualizada, esAdicional: false }
   }
 
   async actualizarEstado(id, nuevoEstado) {
+    if (!mongoose.isValidObjectId(id)) {
+      throw new Error('Pedido no encontrado')
+    }
     const pedido = await Pedido.findById(id)
     if (!pedido) {
       throw new Error('Pedido no encontrado')
@@ -161,16 +170,16 @@ class PedidoService {
       throw new Error(`No se puede pasar de ${pedido.estado} a ${nuevoEstado}`)
     }
 
-    const now = Date.now()
+    const now = new Date()
     const patch = { estado: nuevoEstado }
     if (nuevoEstado === 'EN_COCINA') patch.startedAt = now
     if (nuevoEstado === 'LISTO') patch.readyAt = now
     if (nuevoEstado === 'ENTREGADO') patch.deliveredAt = now
 
-    const updated = await Pedido.updateById(id, patch)
+    const updated = await Pedido.findByIdAndUpdate(id, patch, { returnDocument: 'after' })
 
     let mesaActualizada = null
-    if (nuevoEstado === 'CANCELADO') {
+    if (nuevoEstado === 'CANCELADO' || (nuevoEstado === 'ENTREGADO' && pedido.pagado)) {
       mesaActualizada = await mesaService.liberarMesa(pedido.mesaCodigo)
     }
 
@@ -178,11 +187,14 @@ class PedidoService {
   }
 
   async pagarPedido(id, metodoPago) {
+    if (!mongoose.isValidObjectId(id)) {
+      throw new Error('Pedido no encontrado')
+    }
     const pedido = await Pedido.findById(id)
     if (!pedido) {
       throw new Error('Pedido no encontrado')
     }
-    if (pedido.estado === 'PAGADO') {
+    if (pedido.pagado || pedido.estado === 'PAGADO') {
       throw new Error('Este pedido ya fue pagado')
     }
     if (pedido.estado === 'CANCELADO') {
@@ -192,16 +204,21 @@ class PedidoService {
       throw new Error('Método de pago no válido')
     }
 
-    const now = Date.now()
     const comprobante = `BOL-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
-    const pedidoPagado = await Pedido.updateById(id, {
-      estado: 'PAGADO',
-      metodoPago,
-      comprobante,
-      paidAt: now
-    })
+    const pedidoPagado = await Pedido.findByIdAndUpdate(
+      id,
+      {
+        pagado: true,
+        metodoPago,
+        comprobante,
+        paidAt: new Date()
+      },
+      { returnDocument: 'after' }
+    )
 
-    const mesaActualizada = await mesaService.liberarMesa(pedido.mesaCodigo)
+    const mesaActualizada = pedido.estado === 'ENTREGADO'
+      ? await mesaService.liberarMesa(pedido.mesaCodigo)
+      : await mesaService.getByCodigo(pedido.mesaCodigo)
     return { pedido: pedidoPagado, mesa: mesaActualizada }
   }
 }

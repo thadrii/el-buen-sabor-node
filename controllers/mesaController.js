@@ -32,13 +32,7 @@ exports.llamarMozo = async (req, res) => {
     const mesa = await mesaService.llamarMozo(req.params.codigo, motivo)
     const io = req.app.get('io')
     if (io) {
-      io.to('role:mozo').to('role:admin').emit('alertaMesa', {
-        mesa,
-        tipo: 'LLAMAR_MOZO',
-        mensaje: `${mesa.codigo}: ${motivo}`
-      })
-      io.to('role:mozo').to('role:admin').emit('mesaActualizada', mesa)
-      io.to(`mesa:${mesa.codigo}`).emit('mesaActualizada', mesa)
+      io.emit('mesasActualizadas')
     }
 
     res.status(200).json({ message: 'Mozo notificado en tiempo real', mesa })
@@ -52,13 +46,7 @@ exports.pedirCuenta = async (req, res) => {
     const mesa = await mesaService.pedirCuenta(req.params.codigo)
     const io = req.app.get('io')
     if (io) {
-      io.to('role:mozo').to('role:admin').emit('alertaMesa', {
-        mesa,
-        tipo: 'PEDIR_CUENTA',
-        mensaje: `${mesa.codigo} pide la cuenta al mozo`
-      })
-      io.to('role:mozo').to('role:admin').emit('mesaActualizada', mesa)
-      io.to(`mesa:${mesa.codigo}`).emit('mesaActualizada', mesa)
+      io.emit('mesasActualizadas')
     }
 
     res.status(200).json({ message: 'Solicitud de cuenta enviada al mozo', mesa })
@@ -72,8 +60,7 @@ exports.atenderMesa = async (req, res) => {
     const mesa = await mesaService.atenderLlamado(req.params.codigo)
     const io = req.app.get('io')
     if (io) {
-      io.to('role:mozo').to('role:admin').emit('mesaActualizada', mesa)
-      io.to(`mesa:${mesa.codigo}`).emit('mesaActualizada', mesa)
+      io.emit('mesasActualizadas')
     }
     res.status(200).json({ message: 'Llamado atendido', mesa })
   } catch (error) {

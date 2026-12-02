@@ -1,3 +1,18 @@
-const { createModel } = require('../database/store')
+const mongoose = require('mongoose')
 
-module.exports = createModel('platos')
+const platoSchema = new mongoose.Schema({
+  nombre: String,
+  descripcion: { type: String, default: '' },
+  categoria: { type: String, default: 'Platos' },
+  precio: Number,
+  tiempoPrepMin: { type: Number, default: 10 },
+  etiquetas: [String],
+  activo: { type: Boolean, default: true }
+}, {
+  timestamps: true,
+  toJSON: { virtuals: true },
+  toObject: { virtuals: true }
+})
+
+const Plato = mongoose.model('Plato', platoSchema, 'platos')
+module.exports = Plato

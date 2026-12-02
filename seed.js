@@ -1,8 +1,9 @@
 const bcrypt = require('bcrypt')
+const mongoose = require('mongoose')
 const UserAuth = require('./models/authModel')
 const Mesa = require('./models/mesaModel')
 const Plato = require('./models/platoModel')
-const { load } = require('./database/store')
+const { db } = require('./config')
 
 async function ensureSeedUsers() {
   const defaultPassword = await bcrypt.hash('12345', 10)
@@ -15,12 +16,12 @@ async function ensureSeedUsers() {
   for (const u of usuarios) {
     const exists = await UserAuth.findOne({ email: u.email })
     if (!exists) {
-      await UserAuth.create({
+      await new UserAuth({
         nombre: u.nombre,
         email: u.email,
         password: defaultPassword,
         rol: u.rol
-      })
+      }).save()
     }
   }
 }
@@ -55,7 +56,6 @@ async function ensureSeedPlatos() {
       precio: 14.0,
       tiempoPrepMin: 8,
       etiquetas: ['rapido', 'ligero', 'frio', 'entrada', 'tradicional'],
-      icono: '🥔',
       activo: true
     },
     {
@@ -65,7 +65,6 @@ async function ensureSeedPlatos() {
       precio: 18.0,
       tiempoPrepMin: 12,
       etiquetas: ['compartir', 'entrada', 'parrilla', 'tradicional'],
-      icono: '🍢',
       activo: true
     },
     {
@@ -75,7 +74,6 @@ async function ensureSeedPlatos() {
       precio: 13.0,
       tiempoPrepMin: 7,
       etiquetas: ['rapido', 'compartir', 'entrada', 'economico'],
-      icono: '🧀',
       activo: true
     },
     {
@@ -85,7 +83,6 @@ async function ensureSeedPlatos() {
       precio: 29.0,
       tiempoPrepMin: 15,
       etiquetas: ['abundante', 'carne', 'tradicional', 'favorito'],
-      icono: '🥩',
       activo: true
     },
     {
@@ -95,7 +92,6 @@ async function ensureSeedPlatos() {
       precio: 32.0,
       tiempoPrepMin: 10,
       etiquetas: ['rapido', 'ligero', 'frio', 'pescado', 'tradicional'],
-      icono: '🐟',
       activo: true
     },
     {
@@ -105,7 +101,6 @@ async function ensureSeedPlatos() {
       precio: 27.0,
       tiempoPrepMin: 14,
       etiquetas: ['abundante', 'carne', 'favorito'],
-      icono: '🍽️',
       activo: true
     },
     {
@@ -115,7 +110,6 @@ async function ensureSeedPlatos() {
       precio: 24.0,
       tiempoPrepMin: 11,
       etiquetas: ['rapido', 'tradicional', 'economico'],
-      icono: '🍛',
       activo: true
     },
     {
@@ -125,7 +119,6 @@ async function ensureSeedPlatos() {
       precio: 25.0,
       tiempoPrepMin: 12,
       etiquetas: ['abundante', 'tradicional'],
-      icono: '🍗',
       activo: true
     },
     {
@@ -135,7 +128,6 @@ async function ensureSeedPlatos() {
       precio: 7.0,
       tiempoPrepMin: 2,
       etiquetas: ['rapido', 'frio', 'bebida', 'sed', 'tradicional'],
-      icono: '🫐',
       activo: true
     },
     {
@@ -145,7 +137,6 @@ async function ensureSeedPlatos() {
       precio: 6.5,
       tiempoPrepMin: 1,
       etiquetas: ['rapido', 'frio', 'bebida', 'sed'],
-      icono: '🥤',
       activo: true
     },
     {
@@ -155,7 +146,6 @@ async function ensureSeedPlatos() {
       precio: 12.0,
       tiempoPrepMin: 3,
       etiquetas: ['rapido', 'dulce', 'postre', 'tradicional'],
-      icono: '🍮',
       activo: true
     },
     {
@@ -165,14 +155,12 @@ async function ensureSeedPlatos() {
       precio: 11.0,
       tiempoPrepMin: 3,
       etiquetas: ['rapido', 'dulce', 'postre', 'ligero'],
-      icono: '🍯',
       activo: true
     }
   ])
 }
 
 async function runSeed({ forceCatalogIfEmpty = true } = {}) {
-  load()
   await ensureSeedUsers()
   if (!forceCatalogIfEmpty) return
   await ensureSeedMesas()
@@ -183,14 +171,17 @@ async function autoSeedIfEmpty() {
   const totalUsers = await UserAuth.countDocuments()
   if (totalUsers === 0) {
     await runSeed({ forceCatalogIfEmpty: true })
-    console.log('Datos iniciales cargados automáticamente en El Buen Sabor')
+    console.log('Datos iniciales cargados automáticamente en MongoDB')
   }
 }
 
 if (require.main === module) {
-  runSeed({ forceCatalogIfEmpty: true })
+  const url = process.env.MONGO_URL || `mongodb://${db.host}:${db.port}/${db.database}`
+  mongoose.connect(url)
+    .then(() => runSeed({ forceCatalogIfEmpty: true }))
     .then(() => {
       console.log('Seed ejecutado correctamente (admin@buensabor.pe, cocina@buensabor.pe, mozo@buensabor.pe / clave: 12345)')
+      return mongoose.disconnect()
     })
     .catch((err) => {
       console.error('Error al ejecutar seed:', err.message)

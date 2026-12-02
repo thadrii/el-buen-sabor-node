@@ -1,17 +1,18 @@
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
 const UserAuth = require('../models/authModel')
-const { jwtSecret } = require('../config')
+const { jwt: jwtConfig } = require('../config')
 
 class AuthService {
   async register({ nombre, email, password, rol = 'mozo' }) {
     const hashedPassword = await bcrypt.hash(password, 10)
-    return UserAuth.create({
+    const userAuth = new UserAuth({
       nombre,
       email: email.toLowerCase(),
       password: hashedPassword,
       rol
     })
+    return userAuth.save()
   }
 
   async filterByEmail(email) {
@@ -20,16 +21,15 @@ class AuthService {
   }
 
   async getAll() {
-    const users = await UserAuth.find()
-    return users.map(({ password, ...safe }) => safe)
+    return UserAuth.find({}, '-password')
   }
 
   generateToken(payload) {
-    return jwt.sign(payload, jwtSecret, { expiresIn: '8h' })
+    return jwt.sign(payload, jwtConfig.secret, { expiresIn: '8h' })
   }
 
   async refreshToken(token) {
-    const decoded = jwt.verify(token, jwtSecret)
+    const decoded = jwt.verify(token, jwtConfig.secret)
     const user = await this.filterByEmail(decoded.email)
     if (!user) {
       throw new Error('Usuario no encontrado')

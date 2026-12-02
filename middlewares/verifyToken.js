@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken')
-const { jwtSecret } = require('../config')
+const { jwt: jwtConfig } = require('../config')
 
 exports.verifyToken = (req, res, next) => {
   const authorization = req.headers.authorization
@@ -11,7 +11,7 @@ exports.verifyToken = (req, res, next) => {
     if (!token) {
       return res.status(401).json({ error: 'Token no enviado' })
     }
-    req.user = jwt.verify(token, jwtSecret)
+    req.user = jwt.verify(token, jwtConfig.secret)
     next()
   } catch (error) {
     return res.status(401).json({ error: error.message })

@@ -7,25 +7,25 @@ const resenaService = new ResenaService()
 
 exports.getResumen = async (req, res) => {
   try {
-    const [pedidos, mesas, platos, resenasInfo] = await Promise.all([
-      Pedido.find(),
-      Mesa.find(),
-      Plato.find(),
+    const [pedidos, mesas, platos, infoResenas] = await Promise.all([
+      Pedido.find({}),
+      Mesa.find({}),
+      Plato.find({}),
       resenaService.getResumen()
     ])
 
-    const pagados = pedidos.filter((p) => p.estado === 'PAGADO')
-    const ingresosTotales = Number(pagados.reduce((acc, p) => acc + (p.total || 0), 0).toFixed(2))
+    const pagados = pedidos.filter((p) => p.pagado || p.estado === 'PAGADO')
+    const ingresos = Number(pagados.reduce((acc, p) => acc + (p.total || 0), 0).toFixed(2))
     const enCocina = pedidos.filter((p) => p.estado === 'CREADO' || p.estado === 'EN_COCINA').length
     const listos = pedidos.filter((p) => p.estado === 'LISTO').length
     const mesasOcupadas = mesas.filter((m) => m.estado !== 'LIBRE').length
 
-    const conTiempoPrep = pedidos.filter((p) => p.readyAt && p.createdAt)
-    const tiempoPromedioMin = conTiempoPrep.length > 0
+    const conTiempo = pedidos.filter((p) => p.readyAt && p.createdAt)
+    const tiempoPromedioMin = conTiempo.length > 0
       ? Number(
           (
-            conTiempoPrep.reduce((acc, p) => acc + (p.readyAt - p.createdAt) / 60000, 0) /
-            conTiempoPrep.length
+            conTiempo.reduce((acc, p) => acc + (new Date(p.readyAt) - new Date(p.createdAt)) / 60000, 0) /
+            conTiempo.length
           ).toFixed(1)
         )
       : 0
@@ -37,28 +37,32 @@ exports.getResumen = async (req, res) => {
         conteoPlatos[it.nombre] = (conteoPlatos[it.nombre] || 0) + (it.cantidad || 1)
       }
     }
-    const topPlatos = Object.entries(conteoPlatos)
+    const platosPopulares = Object.entries(conteoPlatos)
       .map(([nombre, cantidad]) => ({ nombre, cantidad }))
       .sort((a, b) => b.cantidad - a.cantidad)
       .slice(0, 5)
 
+    const ultimosPedidos = [...pedidos]
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 10)
+
     res.status(200).json({
-      kpis: {
+      resumen: {
         totalPedidos: pedidos.length,
         pedidosPagados: pagados.length,
-        ingresosTotales,
+        ingresos,
         enCocina,
         listos,
         mesasOcupadas,
         totalMesas: mesas.length,
         totalPlatos: platos.filter((p) => p.activo).length,
         tiempoPromedioMin,
-        calificacionPromedio: resenasInfo.promedio,
-        totalResenas: resenasInfo.total
+        promedioEstrellas: infoResenas.promedio,
+        totalResenas: infoResenas.total
       },
-      topPlatos,
-      ultimasResenas: resenasInfo.resenas.slice(0, 6),
-      ultimosPedidos: pedidos.sort((a, b) => b.createdAt - a.createdAt).slice(0, 10)
+      platosPopulares,
+      ultimasResenas: infoResenas.resenas.slice(0, 6),
+      ultimosPedidos
     })
   } catch (error) {
     res.status(500).json({ error: error.message })

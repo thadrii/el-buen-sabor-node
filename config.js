@@ -1,9 +1,13 @@
-const path = require('path')
-
 module.exports = {
   db: {
-    dataFile: process.env.DATA_FILE || path.join(__dirname, 'database', 'data.json')
+    host: process.env.DB_HOST || 'localhost',
+    user: '',
+    password: '',
+    database: process.env.DB_NAME || 'el_buen_sabor',
+    port: process.env.DB_PORT || 27017
   },
-  jwtSecret: process.env.JWT_SECRET || 'secret-key-buen-sabor',
+  jwt: {
+    secret: process.env.JWT_SECRET || 'secret-key-buen-sabor'
+  },
   port: process.env.PORT || 3000
 }

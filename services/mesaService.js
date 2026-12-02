@@ -3,8 +3,7 @@ const Pedido = require('../models/pedidoModel')
 
 class MesaService {
   async getAll() {
-    const mesas = await Mesa.find()
-    return mesas.sort((a, b) => a.numero - b.numero)
+    return Mesa.find({}).sort({ numero: 1 })
   }
 
   async getByCodigo(codigo) {
@@ -15,10 +14,7 @@ class MesaService {
   async getDetalleConPedido(codigo) {
     const mesa = await this.getByCodigo(codigo)
     if (!mesa) return null
-    let pedidoActivo = null
-    if (mesa.pedidoActivoId) {
-      pedidoActivo = await Pedido.findById(mesa.pedidoActivoId)
-    }
+    const pedidoActivo = mesa.pedidoActivoId ? await Pedido.findById(mesa.pedidoActivoId) : null
     return { mesa, pedidoActivo }
   }
 
@@ -27,12 +23,11 @@ class MesaService {
     if (!mesa) {
       throw new Error('Mesa no encontrada')
     }
-    const updated = await Mesa.updateById(mesa.id, {
-      llamandoMozo: true,
-      motivoLlamado: motivo,
-      ultimoLlamadoAt: Date.now()
-    })
-    return updated
+    return Mesa.findByIdAndUpdate(
+      mesa.id,
+      { llamandoMozo: true, motivoLlamado: motivo, ultimoLlamadoAt: Date.now() },
+      { returnDocument: 'after' }
+    )
   }
 
   async pedirCuenta(codigo) {
@@ -40,13 +35,16 @@ class MesaService {
     if (!mesa) {
       throw new Error('Mesa no encontrada')
     }
-    const updated = await Mesa.updateById(mesa.id, {
-      estado: 'PIDIENDO_CUENTA',
-      llamandoMozo: true,
-      motivoLlamado: 'Solicita la cuenta en mesa',
-      ultimoLlamadoAt: Date.now()
-    })
-    return updated
+    return Mesa.findByIdAndUpdate(
+      mesa.id,
+      {
+        estado: 'PIDIENDO_CUENTA',
+        llamandoMozo: true,
+        motivoLlamado: 'Solicita la cuenta en mesa',
+        ultimoLlamadoAt: Date.now()
+      },
+      { returnDocument: 'after' }
+    )
   }
 
   async atenderLlamado(codigo) {
@@ -55,22 +53,21 @@ class MesaService {
       throw new Error('Mesa no encontrada')
     }
     const nuevoEstado = mesa.pedidoActivoId ? 'OCUPADA' : 'LIBRE'
-    return Mesa.updateById(mesa.id, {
-      estado: nuevoEstado,
-      llamandoMozo: false,
-      motivoLlamado: null
-    })
+    return Mesa.findByIdAndUpdate(
+      mesa.id,
+      { estado: nuevoEstado, llamandoMozo: false, motivoLlamado: null },
+      { returnDocument: 'after' }
+    )
   }
 
   async liberarMesa(codigo) {
     const mesa = await this.getByCodigo(codigo)
     if (!mesa) return null
-    return Mesa.updateById(mesa.id, {
-      estado: 'LIBRE',
-      pedidoActivoId: null,
-      llamandoMozo: false,
-      motivoLlamado: null
-    })
+    return Mesa.findByIdAndUpdate(
+      mesa.id,
+      { estado: 'LIBRE', pedidoActivoId: null, llamandoMozo: false, motivoLlamado: null },
+      { returnDocument: 'after' }
+    )
   }
 }
 

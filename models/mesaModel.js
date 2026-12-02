@@ -1,3 +1,20 @@
-const { createModel } = require('../database/store')
+const mongoose = require('mongoose')
 
-module.exports = createModel('mesas')
+const mesaSchema = new mongoose.Schema({
+  codigo: { type: String, unique: true },
+  numero: Number,
+  piso: Number,
+  capacidad: Number,
+  estado: { type: String, default: 'LIBRE' },
+  pedidoActivoId: { type: String, default: null },
+  llamandoMozo: { type: Boolean, default: false },
+  motivoLlamado: { type: String, default: null },
+  ultimoLlamadoAt: { type: Number, default: null }
+}, {
+  timestamps: true,
+  toJSON: { virtuals: true },
+  toObject: { virtuals: true }
+})
+
+const Mesa = mongoose.model('Mesa', mesaSchema, 'mesas')
+module.exports = Mesa

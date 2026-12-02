@@ -18,21 +18,14 @@ const MesaService = require('./services/mesaService')
 const mesaService = new MesaService()
 
 const app = express()
-app.disable('x-powered-by')
 const server = http.createServer(app)
 const io = socketIo(server)
 require('./socket')(io)
 
-app.use((req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('X-Frame-Options', 'DENY')
-  res.setHeader('Referrer-Policy', 'no-referrer')
-  next()
-})
-
 app.set('io', io)
 app.set('views', path.join(__dirname, 'views'))
 app.set('view engine', 'ejs')
+app.use(express.static(path.join(__dirname, 'public')))
 
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
