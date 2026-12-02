@@ -51,7 +51,7 @@ async function ensureSeedPlatos() {
   await Plato.insertMany([
     {
       nombre: 'Causa Limeña',
-      descripcion: 'Papa amarilla prensada con ají amarillo, pollo deshilachado y palta fresca.',
+      descripcion: 'Papa amarilla con pollo y palta.',
       categoria: 'Entradas',
       precio: 14.0,
       tiempoPrepMin: 8,
@@ -61,7 +61,7 @@ async function ensureSeedPlatos() {
     },
     {
       nombre: 'Anticuchos de Corazón',
-      descripcion: 'Dos brochetas a la parrilla con papa dorada, choclo y salsa de ají.',
+      descripcion: '2 brochetas con papa, choclo y ají.',
       categoria: 'Entradas',
       precio: 18.0,
       tiempoPrepMin: 12,
@@ -71,7 +71,7 @@ async function ensureSeedPlatos() {
     },
     {
       nombre: 'Tequeños de Queso',
-      descripcion: 'Seis crujientes tequeños rellenos de queso andino acompañados de guacamole.',
+      descripcion: '6 tequeños de queso con guacamole.',
       categoria: 'Entradas',
       precio: 13.0,
       tiempoPrepMin: 7,
@@ -81,7 +81,7 @@ async function ensureSeedPlatos() {
     },
     {
       nombre: 'Lomo Saltado',
-      descripcion: 'Trozos de res flambeados al wok con cebolla, tomate, papas fritas y arroz.',
+      descripcion: 'Carne salteada con cebolla, tomate, papas y arroz.',
       categoria: 'Platos',
       precio: 29.0,
       tiempoPrepMin: 15,
@@ -91,7 +91,7 @@ async function ensureSeedPlatos() {
     },
     {
       nombre: 'Ceviche Clásico',
-      descripcion: 'Pesca del día marinada en limón sutil, cebolla roja, camote glaseado y cancha.',
+      descripcion: 'Pescado en limón con cebolla, camote y cancha.',
       categoria: 'Platos',
       precio: 32.0,
       tiempoPrepMin: 10,
@@ -101,7 +101,7 @@ async function ensureSeedPlatos() {
     },
     {
       nombre: 'Milanesa Napolitana',
-      descripcion: 'Milanesa crocante cubierta con salsa de tomate, mozzarella gratinada y papas fritas.',
+      descripcion: 'Milanesa con salsa de tomate, queso y papas fritas.',
       categoria: 'Platos',
       precio: 27.0,
       tiempoPrepMin: 14,
@@ -111,7 +111,7 @@ async function ensureSeedPlatos() {
     },
     {
       nombre: 'Ají de Gallina',
-      descripcion: 'Pechuga deshilachada en crema de ají amarillo, nueces, papa sancochada y arroz.',
+      descripcion: 'Pollo en crema de ají amarillo con papa y arroz.',
       categoria: 'Platos',
       precio: 24.0,
       tiempoPrepMin: 11,
@@ -121,7 +121,7 @@ async function ensureSeedPlatos() {
     },
     {
       nombre: 'Arroz con Pollo',
-      descripcion: 'Arroz verde al culantro con presa dorada, papa a la huancaína y salsa criolla.',
+      descripcion: 'Arroz con pollo al culantro, papa a la huancaína y sarsa.',
       categoria: 'Platos',
       precio: 25.0,
       tiempoPrepMin: 12,
@@ -131,7 +131,7 @@ async function ensureSeedPlatos() {
     },
     {
       nombre: 'Chicha Morada (500ml)',
-      descripcion: 'Maíz morado hervido con piña, canela, clavo de olor y limón fresco.',
+      descripcion: 'Vaso de chicha morada natural (500 ml).',
       categoria: 'Bebidas',
       precio: 7.0,
       tiempoPrepMin: 2,
@@ -141,7 +141,7 @@ async function ensureSeedPlatos() {
     },
     {
       nombre: 'Inca Kola 500ml',
-      descripcion: 'Bebida gaseosa helada en botella personal.',
+      descripcion: 'Gaseosa personal helada (500 ml).',
       categoria: 'Bebidas',
       precio: 6.5,
       tiempoPrepMin: 1,
@@ -151,7 +151,7 @@ async function ensureSeedPlatos() {
     },
     {
       nombre: 'Suspiro a la Limeña',
-      descripcion: 'Manjar blanco tradicional coronado con merengue al oporto y canela.',
+      descripcion: 'Manjar blanco con merengue y canela.',
       categoria: 'Postres',
       precio: 12.0,
       tiempoPrepMin: 3,
@@ -161,7 +161,7 @@ async function ensureSeedPlatos() {
     },
     {
       nombre: 'Flan Casero con Caramelo',
-      descripcion: 'Porción de flan artesanal con caramelo suave y crema batida.',
+      descripcion: 'Flan con caramelo y crema.',
       categoria: 'Postres',
       precio: 11.0,
       tiempoPrepMin: 3,

@@ -13,7 +13,7 @@ const FUERA_DE_TEMA =
 const IGNORAR = new Set([
   'que', 'los', 'las', 'una', 'uno', 'con', 'sin', 'del', 'mas', 'hay', 'son',
   'como', 'para', 'puedo', 'quiero', 'tienen', 'tiene', 'tenes', 'algo',
-  'esta', 'este', 'unos', 'unas', 'tipo', 'cual', 'cuales', 'buen', 'sabor',
+  'esta', 'este', 'unos', 'unas', 'tipo', 'cual', 'cuales', 'sabores', 'milenarios',
   'restaurante', 'carta', 'menu', 'precio', 'cuesta', 'vale', 'cuanto', 'costo',
   'ofreces', 'ofrecen', 'comer', 'creo', 'pero'
 ])
@@ -236,7 +236,7 @@ class AsistenteService {
     const texto = typeof consulta === 'string' ? consulta.trim() : ''
 
     if (FUERA_DE_TEMA.test(normalizar(texto))) {
-      const mensaje = 'Con gusto te ayudo, pero solo atiendo consultas sobre El Buen Sabor (carta, platos, pedidos y atención).'
+      const mensaje = 'Con gusto te ayudo, pero solo atiendo consultas sobre Sabores Milenarios (carta, platos, pedidos y atención).'
       return { mensaje, respuesta: mensaje, recomendaciones: [], modo: 'local' }
     }
 
@@ -284,8 +284,8 @@ class AsistenteService {
         .join('\n')
 
       const systemPrompt = esConsultaPago
-        ? 'Eres el asistente amable de El Buen Sabor. Responde en español breve y cordial. Datos reales: aceptamos Tarjeta, Yape / Plin y Efectivo en mesa; atendemos en Piso 1 y Piso 2.'
-        : `Eres el asistente cordial de El Buen Sabor. Responde en español breve y amable (2-3 frases). PROHIBIDO inventar platos, ingredientes o precios fuera de la lista.\n${busq.exacta ? 'Platos reales encontrados para esta consulta:' : 'No existe coincidencia exacta para lo pedido; aclara con amabilidad que no lo tenemos y ofrece únicamente estas opciones reales parecidas:'}\n${detalleRelevante}`
+        ? 'Eres el asistente amable de Sabores Milenarios. Responde en español breve y cordial. Datos reales: aceptamos Tarjeta, Yape / Plin y Efectivo en mesa; atendemos en Piso 1 y Piso 2.'
+        : `Eres el asistente cordial de Sabores Milenarios. Responde en español breve y amable (2-3 frases). PROHIBIDO inventar platos, ingredientes o precios fuera de la lista.\n${busq.exacta ? 'Platos reales encontrados para esta consulta:' : 'No existe coincidencia exacta para lo pedido; aclara con amabilidad que no lo tenemos y ofrece únicamente estas opciones reales parecidas:'}\n${detalleRelevante}`
 
       try {
         const respuestaIA = await this.llamarLLM([
@@ -305,7 +305,7 @@ class AsistenteService {
     }
 
     const estado = await this.estadoPersonal(rol)
-    const systemPrompt = `Eres el asistente operativo de El Buen Sabor para ${nombre || rol} (${rol}). Responde breve, claro y amable en español usando SOLO estos datos en vivo:\n${JSON.stringify(estado)}`
+    const systemPrompt = `Eres el asistente operativo de Sabores Milenarios para ${nombre || rol} (${rol}). Responde breve, claro y amable en español usando SOLO estos datos en vivo:\n${JSON.stringify(estado)}`
 
     try {
       const respuestaIA = await this.llamarLLM([

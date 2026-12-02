@@ -75,7 +75,7 @@ app.use('/api/dashboard', dashboardRouter)
 if (require.main === module) {
   dbReady.then(() => {
     server.listen(port, () => {
-      console.log(`El Buen Sabor ejecutándose en http://localhost:${port}`)
+      console.log(`Sabores Milenarios ejecutándose en http://localhost:${port}`)
     })
   })
 }
