@@ -4,8 +4,7 @@ const pedidoService = new PedidoService()
 
 exports.getAllPedidos = async (req, res) => {
   try {
-    const pedidos = await pedidoService.getAll()
-    res.status(200).json(pedidos)
+    res.status(200).json(await pedidoService.getAll())
   } catch (error) {
     res.status(500).json({ error: error.message })
   }
@@ -13,8 +12,7 @@ exports.getAllPedidos = async (req, res) => {
 
 exports.getPedidosCocina = async (req, res) => {
   try {
-    const pedidos = await pedidoService.getActivosCocina()
-    res.status(200).json(pedidos)
+    res.status(200).json(await pedidoService.getActivosCocina())
   } catch (error) {
     res.status(500).json({ error: error.message })
   }
@@ -22,17 +20,7 @@ exports.getPedidosCocina = async (req, res) => {
 
 exports.getPedidosMozo = async (req, res) => {
   try {
-    const pedidos = await pedidoService.getActivosMozo()
-    res.status(200).json(pedidos)
-  } catch (error) {
-    res.status(500).json({ error: error.message })
-  }
-}
-
-exports.getPedidoPorMesa = async (req, res) => {
-  try {
-    const pedido = await pedidoService.getActivoPorMesa(req.params.codigo)
-    res.status(200).json(pedido)
+    res.status(200).json(await pedidoService.getActivosMozo())
   } catch (error) {
     res.status(500).json({ error: error.message })
   }
@@ -40,12 +28,11 @@ exports.getPedidoPorMesa = async (req, res) => {
 
 exports.createPedido = async (req, res) => {
   try {
-    const creadoPor = req.user ? (req.user.nombre || req.user.email) : `Mesa ${req.body.mesaCodigo}`
     const { pedido, mesa, esAdicional } = await pedidoService.createPedido({
       mesaCodigo: req.body.mesaCodigo,
       items: req.body.items,
       notasGenerales: req.body.notasGenerales,
-      creadoPor
+      creadoPor: `Mesa ${req.body.mesaCodigo}`
     })
 
     const io = req.app.get('io')
@@ -67,8 +54,7 @@ exports.createPedido = async (req, res) => {
 
 exports.actualizarEstado = async (req, res) => {
   try {
-    const { estado } = req.body
-    const { pedido, mesa } = await pedidoService.actualizarEstado(req.params.id, estado)
+    const { pedido } = await pedidoService.actualizarEstado(req.params.id, req.body.estado)
 
     const io = req.app.get('io')
     if (io) {

@@ -14,7 +14,7 @@
         <span>El Buen Sabor</span>
       </div>
       <div class="top-actions">
-        <button type="button" class="btn btn-dark" onclick="abrirAyuda()">Asistente</button>
+        <button type="button" class="btn btn-dark" onclick="abrirAsistente()">Asistente</button>
         <button type="button" class="btn" onclick="llamarMozo()">Llamar al mozo</button>
         <a href="/" class="btn">Mesas</a>
       </div>
@@ -108,20 +108,7 @@
     </div>
   </div>
 
-  <div id="modalAyuda" class="modal-bg">
-    <div class="modal">
-      <div class="modal-head">
-        <h3 style="margin:0">Asistente de la carta</h3>
-        <button type="button" class="btn" onclick="cerrarModal('modalAyuda')">Cerrar</button>
-      </div>
-      <p class="muted" style="margin:0 0 10px">¿Qué tienes ganas de comer hoy?</p>
-      <div style="display:flex;gap:8px;margin-bottom:14px">
-        <input id="entradaAyuda" type="text" placeholder="Ej: Algo ligero, sin carne, postre...">
-        <button type="button" class="btn btn-dark" onclick="buscarSugerencia()">Buscar</button>
-      </div>
-      <div id="resultadoAyuda" style="font-size:13px"></div>
-    </div>
-  </div>
+  <%- include('partials/asistente', { tituloAsistente: 'Asistente de la carta', placeholderAsistente: 'Ej: ¿Qué puedo comer hoy?' }) %>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
@@ -148,7 +135,6 @@
 
     function abrirModal(id) { document.getElementById(id).classList.add('open') }
     function cerrarModal(id) { document.getElementById(id).classList.remove('open') }
-    function abrirAyuda() { abrirModal('modalAyuda') }
     function abrirCarrito() { mostrarCarrito(); abrirModal('modalCarrito') }
 
     function filtrarCategoria(categoria, btn) {
@@ -424,46 +410,6 @@
         headers: { 'Content-Type': 'application/json' }
       })
       if (res.ok) mostrarAviso('El mozo ya recibió tu solicitud de cuenta')
-    }
-
-    async function buscarSugerencia() {
-      const entrada = document.getElementById('entradaAyuda')
-      const consulta = entrada.value.trim()
-      const res = await fetch('/api/asistente/recomendar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ consulta })
-      })
-      const data = await res.json()
-      const cont = document.getElementById('resultadoAyuda')
-      cont.innerHTML = ''
-      const mensaje = document.createElement('p')
-      mensaje.style.fontWeight = '700'
-      mensaje.textContent = data.mensaje
-      cont.appendChild(mensaje)
-
-      ;(data.recomendaciones || []).forEach((plato) => {
-        const fila = document.createElement('div')
-        fila.className = 'item-line'
-        const info = document.createElement('div')
-        const titulo = document.createElement('strong')
-        titulo.textContent = plato.nombre
-        const sub = document.createElement('div')
-        sub.className = 'muted'
-        sub.textContent = `${formatoPrecio(plato.precio)} · ~${plato.tiempoPrepMin} min`
-        info.appendChild(titulo)
-        info.appendChild(sub)
-
-        const btn = document.createElement('button')
-        btn.type = 'button'
-        btn.className = 'btn btn-primary'
-        btn.textContent = '+ Agregar'
-        btn.onclick = () => { agregarPlato(plato.id); cerrarModal('modalAyuda') }
-
-        fila.appendChild(info)
-        fila.appendChild(btn)
-        cont.appendChild(fila)
-      })
     }
 
     function ponerEstrellas(n) {

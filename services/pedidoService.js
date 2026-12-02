@@ -22,11 +22,6 @@ class PedidoService {
     return Pedido.find({}).sort({ createdAt: -1 })
   }
 
-  async getById(id) {
-    if (!mongoose.isValidObjectId(id)) return null
-    return Pedido.findById(id)
-  }
-
   async getActivosCocina() {
     return Pedido.find({ estado: { $in: ['CREADO', 'EN_COCINA'] } }).sort({ createdAt: 1 })
   }
@@ -38,14 +33,6 @@ class PedidoService {
     return pedidos
       .filter((p) => !(p.estado === 'ENTREGADO' && p.pagado))
       .sort((a, b) => prioridad[a.estado] - prioridad[b.estado] || a.createdAt - b.createdAt)
-  }
-
-  async getActivoPorMesa(mesaCodigo) {
-    const codigo = typeof mesaCodigo === 'string' ? mesaCodigo.trim().toUpperCase() : ''
-    if (!codigo) return null
-    const mesa = await Mesa.findOne({ codigo })
-    if (!mesa || !mesa.pedidoActivoId) return null
-    return Pedido.findById(mesa.pedidoActivoId)
   }
 
   async createPedido({ mesaCodigo, items, notasGenerales = '', creadoPor = 'Cliente' }) {

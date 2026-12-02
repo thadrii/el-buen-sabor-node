@@ -1,0 +1,17 @@
+<div id="modalAsistente" class="modal-bg">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 style="margin:0"><%= tituloAsistente || 'Asistente' %></h3>
+      <button type="button" class="btn" onclick="cerrarAsistente()">Cerrar</button>
+    </div>
+    <div id="chatAsistente" class="chat-box">
+      <div class="chat-msg ia">Hola, pregúntame lo que necesites.</div>
+    </div>
+    <form id="formAsistente" style="display:flex;gap:8px;margin-top:10px">
+      <input id="entradaAsistente" type="text" placeholder="<%= placeholderAsistente || 'Escribe tu pregunta...' %>" required>
+      <button type="submit" id="btnEnviarAsistente" class="btn btn-dark">Enviar</button>
+    </form>
+    <div id="sugerenciasAsistente" style="margin-top:10px"></div>
+  </div>
+</div>
+<script src="/asistente.js"></script>

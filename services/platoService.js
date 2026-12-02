@@ -12,11 +12,6 @@ class PlatoService {
     return Plato.find({ activo: true })
   }
 
-  async getById(id) {
-    if (!mongoose.isValidObjectId(id)) return null
-    return Plato.findById(id)
-  }
-
   async create(data) {
     const nombre = typeof data.nombre === 'string' ? data.nombre.trim() : ''
     const descripcion = typeof data.descripcion === 'string' ? data.descripcion.trim() : ''
