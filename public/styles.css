@@ -255,7 +255,6 @@ body.has-cart { padding-bottom: 92px; }
   gap: 12px;
   padding: 16px 18px;
   border: 1px solid var(--border);
-  border-left: 4px solid var(--ok);
   border-radius: 10px;
   text-decoration: none;
   color: var(--text-high);
@@ -264,9 +263,9 @@ body.has-cart { padding-bottom: 92px; }
   transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
-.mesa-card.ocupada { border-left-color: var(--warn); background: var(--warn-bg); }
-.mesa-card.reservada { border-left-color: #2b5b84; background: #eaf2fa; }
-.mesa-card.cuenta { border-left-color: var(--danger); background: var(--danger-bg); }
+.mesa-card.ocupada { background: var(--warn-bg); }
+.mesa-card.reservada { background: #eaf2fa; }
+.mesa-card.cuenta { background: var(--danger-bg); }
 
 .mesa-card:hover {
   border-color: var(--accent);
@@ -277,7 +276,6 @@ body.has-cart { padding-bottom: 92px; }
 .mesa-card.inactiva {
   opacity: 0.6;
   cursor: not-allowed;
-  border-left-color: var(--border);
   background: var(--surface-2);
   box-shadow: none;
 }
