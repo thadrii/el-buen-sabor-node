@@ -84,6 +84,21 @@ exports.actualizarEstado = async (req, res) => {
   }
 }
 
+exports.cancelarPedidoCliente = async (req, res) => {
+  try {
+    const { pedido, mesa } = await pedidoService.cancelarPedidoCliente(req.params.id, req.body?.mesaCodigo)
+    const io = req.app.get('io')
+    if (io) {
+      io.emit('pedidosActualizados')
+      io.emit('mesasActualizadas')
+      io.emit('cartaActualizada', await platoService.getActivos())
+    }
+    res.status(200).json({ message: 'Pedido cancelado', pedido, mesa })
+  } catch (error) {
+    res.status(400).json({ message: error.message })
+  }
+}
+
 exports.pagarPedido = async (req, res) => {
   try {
     const metodoPago = req.body?.metodoPago || 'Tarjeta'

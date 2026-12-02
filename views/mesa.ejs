@@ -24,7 +24,10 @@
   <div class="wrap-amplio con-asistente" style="margin-top:18px">
     <div class="col-principal">
       <div id="cajaPedido" class="card" style="display:none">
-      <h3>Tu pedido <span id="codigoPedido"></span></h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px">
+        <h3 style="margin:0">Tu pedido <span id="codigoPedido"></span></h3>
+        <button type="button" id="btnCancelarPedido" class="btn" style="display:none;color:var(--danger);border-color:#f4c7c3" onclick="cancelarPedidoCliente()">Cancelar pedido</button>
+      </div>
       <div class="pasos-pedido" id="pasosPedido">
         <div class="paso" data-paso="CREADO">1. Enviado a cocina</div>
         <div class="paso" data-paso="EN_COCINA">2. En preparación</div>
@@ -61,7 +64,6 @@
           <div>
             <strong style="display:block;color:var(--text-high);margin-bottom:4px">Pago con Yape o Plin</strong>
             <div class="muted" id="yapeMontoTxt">Total a pagar: S/ 0.00</div>
-            <div class="muted" id="yapeRefTxt" style="margin-top:4px;font-size:12px"></div>
           </div>
         </div>
 
@@ -124,7 +126,10 @@
         <strong>Total a enviar</strong>
         <strong id="totalModalCarrito">S/ 0.00</strong>
       </div>
-      <button type="button" class="btn btn-primary" style="width:100%" onclick="enviarPedido()">Pedir ahora — <%= mesaCodigo %></button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="btnVaciarCarrito" class="btn" onclick="vaciarCarrito()">Vaciar carrito</button>
+        <button type="button" class="btn btn-primary" style="flex:1" onclick="enviarPedido()">Pedir ahora — <%= mesaCodigo %></button>
+      </div>
     </div>
   </div>
 
@@ -207,6 +212,8 @@
     function mostrarCarrito() {
       const lista = document.getElementById('listaCarrito')
       lista.innerHTML = ''
+      const btnVaciar = document.getElementById('btnVaciarCarrito')
+      if (btnVaciar) btnVaciar.style.display = carrito.length === 0 ? 'none' : 'inline-flex'
       if (carrito.length === 0) {
         lista.textContent = 'Tu carrito está vacío.'
         document.getElementById('totalModalCarrito').textContent = formatoPrecio(0)
@@ -337,6 +344,10 @@
       document.getElementById('totalPedido').textContent = formatoPrecio(ped.total)
       document.getElementById('yapeMontoTxt').textContent = `Total a pagar: ${formatoPrecio(ped.total)}`
 
+      const btnCancelar = document.getElementById('btnCancelarPedido')
+      if (btnCancelar) {
+        btnCancelar.style.display = !yaPagado && ped.estado === 'CREADO' ? 'inline-flex' : 'none'
+      }
       const cajaPago = document.getElementById('cajaPago')
       const bannerPago = document.getElementById('avisoPagoAprobado')
       if (yaPagado) {
@@ -417,8 +428,11 @@
       mostrarAviso('Pedido enviado directo a cocina')
     }
 
-    function actualizarRefYape() {
-      document.getElementById('yapeRefTxt').textContent = `Código: YP-${Math.floor(100000 + Math.random() * 900000)}`
+    function vaciarCarrito() {
+      carrito = []
+      actualizarBarraCarrito()
+      cerrarModal('modalCarrito')
+      mostrarAviso('Carrito vaciado')
     }
 
     function elegirMetodo(btn, metodo) {
@@ -426,13 +440,24 @@
       document.querySelectorAll('.pay-opt').forEach((b) => b.classList.remove('selected'))
       btn.classList.add('selected')
       document.getElementById('datosTarjeta').style.display = metodo === 'Tarjeta' ? 'grid' : 'none'
-      const yapeBox = document.getElementById('datosYape')
-      if (metodo === 'Yape / Plin') {
-        yapeBox.style.display = 'flex'
-        actualizarRefYape()
-      } else {
-        yapeBox.style.display = 'none'
+      document.getElementById('datosYape').style.display = metodo === 'Yape / Plin' ? 'flex' : 'none'
+    }
+
+    async function cancelarPedidoCliente() {
+      if (!pedidoActivo) return
+      if (!confirm('¿Seguro que deseas cancelar este pedido?')) return
+      const res = await fetch(`/api/pedidos/${encodeURIComponent(pedidoActivo.id)}/cancelar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mesaCodigo: MESA_CODIGO })
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        mostrarAviso(data.message || 'No se pudo cancelar el pedido')
+        return
       }
+      mostrarPedidoActivo(null)
+      mostrarAviso('Pedido cancelado')
     }
 
     async function pagarAhora() {

@@ -42,7 +42,7 @@
           </div>
           <table>
             <thead>
-              <tr><th>Código</th><th>Mesa</th><th>Platos</th><th>Estado</th><th>Total</th><th>Pago</th></tr>
+              <tr><th>Código</th><th>Mesa</th><th>Platos</th><th>Estado</th><th>Total</th><th>Pago</th><th>Acciones</th></tr>
             </thead>
             <tbody id="tablaPedidos"></tbody>
           </table>
@@ -355,7 +355,7 @@
       if (filtrados.length === 0) {
         const tr = document.createElement('tr')
         const td = document.createElement('td')
-        td.colSpan = 6
+        td.colSpan = 7
         td.className = 'muted'
         td.textContent = 'No hay pedidos para mostrar con este filtro.'
         tr.appendChild(td)
@@ -373,8 +373,35 @@
           td.textContent = v
           tr.appendChild(td)
         })
+        const tdAcc = document.createElement('td')
+        if (!pagado && ['CREADO', 'EN_COCINA'].includes(p.estado)) {
+          const btnCancelar = document.createElement('button')
+          btnCancelar.type = 'button'
+          btnCancelar.className = 'btn'
+          btnCancelar.style.color = 'var(--danger)'
+          btnCancelar.style.borderColor = '#f4c7c3'
+          btnCancelar.textContent = 'Cancelar'
+          btnCancelar.onclick = () => cancelarPedidoAdmin(p)
+          tdAcc.appendChild(btnCancelar)
+        } else {
+          tdAcc.textContent = '-'
+        }
+        tr.appendChild(tdAcc)
         tablaPedidos.appendChild(tr)
       })
+    }
+
+    async function cancelarPedidoAdmin(p) {
+      if (!confirm(`¿Cancelar el pedido ${p.codigo} (${p.mesaCodigo})?`)) return
+      const res = await fetch(`/api/pedidos/${encodeURIComponent(p.id)}/estado`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ estado: 'CANCELADO' })
+      })
+      if (res.ok) cargarPanel()
     }
 
     function crearBarraAnalitica(titulo, derecha, porcentaje, claseExtra = '') {

@@ -8,6 +8,7 @@ router.get('/cocina', verifyToken, requireRoles('cocinero', 'admin'), pedidoCont
 router.get('/mozo', verifyToken, requireRoles('mozo', 'admin'), pedidoController.getPedidosMozo)
 router.post('/', pedidoController.createPedido)
 router.patch('/:id/estado', verifyToken, requireRoles('cocinero', 'mozo', 'admin'), pedidoController.actualizarEstado)
+router.post('/:id/cancelar', pedidoController.cancelarPedidoCliente)
 router.post('/:id/pagar', pedidoController.pagarPedido)
 
 module.exports = router

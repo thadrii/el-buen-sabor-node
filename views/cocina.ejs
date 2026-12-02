@@ -156,6 +156,8 @@
 
         const pie = document.createElement('div')
         pie.className = 'ticket-foot'
+        pie.style.display = 'flex'
+        pie.style.gap = '8px'
         const btn = document.createElement('button')
         btn.type = 'button'
         if (p.estado === 'CREADO') {
@@ -168,6 +170,21 @@
           btn.onclick = () => cambiarEstado(p.id, 'LISTO')
         }
         pie.appendChild(btn)
+
+        if (!p.pagado) {
+          const btnCancelar = document.createElement('button')
+          btnCancelar.type = 'button'
+          btnCancelar.className = 'btn'
+          btnCancelar.style.color = 'var(--danger)'
+          btnCancelar.style.borderColor = '#f4c7c3'
+          btnCancelar.textContent = 'Cancelar'
+          btnCancelar.onclick = () => {
+            if (confirm(`¿Cancelar el pedido ${p.codigo} de ${p.mesaCodigo}?`)) {
+              cambiarEstado(p.id, 'CANCELADO')
+            }
+          }
+          pie.appendChild(btnCancelar)
+        }
 
         tarjeta.appendChild(top)
         tarjeta.appendChild(cuerpo)

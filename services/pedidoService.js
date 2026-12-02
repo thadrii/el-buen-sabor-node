@@ -185,6 +185,9 @@ class PedidoService {
     if (!pedido) {
       throw new Error('Pedido no encontrado')
     }
+    if (nuevoEstado === 'CANCELADO' && (pedido.pagado || pedido.estado === 'PAGADO')) {
+      throw new Error('No se puede cancelar un pedido ya pagado')
+    }
     const permitidos = TRANSICIONES[pedido.estado] || []
     if (!permitidos.includes(nuevoEstado)) {
       throw new Error(`No se puede pasar de ${pedido.estado} a ${nuevoEstado}`)
@@ -211,6 +214,26 @@ class PedidoService {
     }
 
     return { pedido: updated, mesa: mesaActualizada }
+  }
+
+  async cancelarPedidoCliente(id, mesaCodigo) {
+    if (!mongoose.isValidObjectId(id)) {
+      throw new Error('Pedido no encontrado')
+    }
+    const pedido = await Pedido.findById(id)
+    if (!pedido) {
+      throw new Error('Pedido no encontrado')
+    }
+    if (mesaCodigo && pedido.mesaCodigo !== String(mesaCodigo).trim().toUpperCase()) {
+      throw new Error('El pedido no pertenece a esta mesa')
+    }
+    if (pedido.pagado || pedido.estado === 'PAGADO') {
+      throw new Error('No se puede cancelar un pedido ya pagado')
+    }
+    if (pedido.estado !== 'CREADO') {
+      throw new Error('Solo se puede cancelar antes de que inicie su preparación en cocina')
+    }
+    return this.actualizarEstado(id, 'CANCELADO')
   }
 
   async pagarPedido(id, metodoPago) {
