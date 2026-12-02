@@ -5,6 +5,7 @@
   const entrada = document.getElementById('entradaAsistente')
   const btnEnviar = document.getElementById('btnEnviarAsistente')
   const sugerencias = document.getElementById('sugerenciasAsistente')
+  const rolVista = form.dataset.rol || 'cliente'
 
   function agregarMensaje(quien, texto) {
     historial.push({ quien, texto })
@@ -48,7 +49,7 @@
     const consulta = entrada.value.trim()
     if (!consulta) return
 
-    const previos = historial.slice(-6)
+    const previos = historial.slice(-4)
     agregarMensaje('yo', consulta)
     entrada.value = ''
     btnEnviar.disabled = true
@@ -57,12 +58,12 @@
     try {
       const headers = { 'Content-Type': 'application/json' }
       const token = localStorage.getItem('token')
-      if (token) headers.Authorization = `Bearer ${token}`
+      if (token && rolVista !== 'cliente') headers.Authorization = `Bearer ${token}`
 
       const res = await fetch('/api/asistente/preguntar', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ consulta, historial: previos })
+        body: JSON.stringify({ consulta, historial: previos, rol: rolVista })
       })
       const data = await res.json()
       agregarMensaje('ia', data.respuesta || data.mensaje || 'No pude responder ahora.')

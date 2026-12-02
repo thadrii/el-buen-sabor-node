@@ -7,20 +7,19 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="brand">
-        <div class="logo">BS</div>
-        <div>
-          <h1>El Buen Sabor</h1>
-          <p>Carta digital y pedidos en tiempo real</p>
-        </div>
+  <header class="topbar">
+    <div class="topbar-inner angosto">
+      <div class="marca">
+        <h1>El Buen Sabor</h1>
+        <p>Carta digital y pedidos en tiempo real</p>
       </div>
       <div class="nav">
         <a href="/login" class="btn btn-primary">Acceso del personal</a>
       </div>
-    </header>
+    </div>
+  </header>
 
+  <div class="wrap">
     <% if (typeof errorMesa !== 'undefined' && errorMesa) { %>
       <div class="alert-err"><%= errorMesa %></div>
     <% } %>

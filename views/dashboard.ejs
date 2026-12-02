@@ -7,23 +7,25 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="wrap-amplio">
-    <header>
+  <header class="topbar">
+    <div class="topbar-inner">
       <div>
-        <h1>El Buen Sabor — Panel</h1>
-        <span id="nombreUsuario" class="muted"></span>
+        <h1>Administración · El Buen Sabor</h1>
+        <div id="nombreUsuario" class="subtitulo-barra"></div>
       </div>
       <div class="nav">
         <a href="/cocina" class="btn">Cocina</a>
-        <a href="/mozo" class="btn">Panel mozo</a>
+        <a href="/mozo" class="btn">Mozo</a>
         <button type="button" class="btn" onclick="cerrarSesion()">Salir</button>
       </div>
-    </header>
+    </div>
+  </header>
+
+  <div class="wrap-amplio">
+    <section class="resumen-tira" id="listaResumen"></section>
 
     <div class="con-asistente">
       <div class="col-principal">
-        <section class="resumen-grid" id="listaResumen"></section>
-
         <div class="tabs">
           <button type="button" class="tab-btn active" onclick="cambiarPestana('pedidos', this)">Pedidos</button>
           <button type="button" class="tab-btn" onclick="cambiarPestana('carta', this)">Gestionar carta</button>
@@ -79,7 +81,7 @@
         </section>
       </div>
 
-      <%- include('partials/asistente', { tituloAsistente: 'Asistente del panel', placeholderAsistente: 'Ej: ¿Cómo van las ventas y pedidos hoy?' }) %>
+      <%- include('partials/asistente', { tituloAsistente: 'Asistente administrativo', placeholderAsistente: 'Ej: ¿Cómo van las ventas y pedidos hoy?', rolAsistente: 'admin' }) %>
     </div>
   </div>
 
@@ -124,7 +126,7 @@
         ['Pedidos totales', r.totalPedidos],
         ['En cocina ahora', r.enCocina],
         ['Mesas ocupadas', `${r.mesasOcupadas} / ${r.totalMesas}`],
-        ['Calificación promedio', `${r.promedioEstrellas} / 5 (${r.totalResenas})`]
+        ['Calificación', `${r.promedioEstrellas} / 5 (${r.totalResenas})`]
       ]
       const listaResumen = document.getElementById('listaResumen')
       listaResumen.innerHTML = ''

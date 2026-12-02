@@ -7,40 +7,48 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="wrap-amplio">
-    <header>
+  <header class="topbar">
+    <div class="topbar-inner">
       <div>
-        <h1>Panel de mozo</h1>
-        <span id="nombreUsuario" class="muted"></span>
+        <h1>Salón y entregas · El Buen Sabor</h1>
+        <div id="nombreUsuario" class="subtitulo-barra"></div>
       </div>
       <div class="nav">
         <a href="/cocina" class="btn" id="enlaceCocina" style="display:none">Cocina</a>
         <a href="/dashboard" class="btn" id="enlacePanel" style="display:none">Panel</a>
         <button type="button" class="btn" onclick="cerrarSesion()">Salir</button>
       </div>
-    </header>
+    </div>
+  </header>
 
+  <div class="wrap-amplio">
     <div class="con-asistente">
       <div class="col-principal">
-        <div class="cols">
-          <section class="panel">
-            <h2>Listos para llevar</h2>
-            <div id="listaListos"></div>
-          </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Listos para entregar</h3>
+            <span id="conteoListos" class="muted">0 pedidos</span>
+          </div>
+          <div id="listaListos" class="mozo-listos-grid"></div>
+        </section>
 
-          <section class="panel">
-            <h2>Alertas de mesa</h2>
-            <div id="listaAlertas"></div>
-          </section>
-        </div>
+        <section class="panel" id="seccionAlertas" style="display:none">
+          <h3>Alertas de mesa</h3>
+          <div id="listaAlertas" class="mozo-listos-grid"></div>
+        </section>
 
         <section class="panel">
-          <h2>Pedidos en curso</h2>
-          <div id="listaEnCurso"></div>
+          <h3>Pedidos en curso</h3>
+          <table>
+            <thead>
+              <tr><th>Mesa</th><th>Pedido</th><th>Estado</th><th>Platos</th><th>Pago</th></tr>
+            </thead>
+            <tbody id="tablaEnCurso"></tbody>
+          </table>
         </section>
       </div>
 
-      <%- include('partials/asistente', { tituloAsistente: 'Asistente del mozo', placeholderAsistente: 'Ej: ¿Qué pedidos faltan preparar o entregar?' }) %>
+      <%- include('partials/asistente', { tituloAsistente: 'Asistente del mozo', placeholderAsistente: 'Ej: ¿Qué pedidos faltan preparar o entregar?', rolAsistente: 'mozo' }) %>
     </div>
   </div>
 
@@ -100,7 +108,7 @@
     function textoEstadoPedido(p) {
       if (p.estado === 'CREADO') return 'Enviado a cocina'
       if (p.estado === 'EN_COCINA') return 'En preparación'
-      if (p.estado === 'ENTREGADO') return p.pagado ? 'Entregado' : 'Entregado · Pendiente de pago'
+      if (p.estado === 'ENTREGADO') return 'Entregado'
       return p.estado
     }
 
@@ -108,12 +116,11 @@
       const caja = document.getElementById('listaListos')
       caja.innerHTML = ''
       const listos = pedidos.filter((p) => p.estado === 'LISTO')
+      document.getElementById('conteoListos').textContent = `${listos.length} por entregar`
       if (listos.length === 0) {
-        caja.textContent = 'No hay platos esperando entrega.'
-        caja.className = 'muted'
+        caja.innerHTML = '<div class="muted">No hay platos esperando entrega.</div>'
         return
       }
-      caja.className = ''
       listos.forEach((p) => {
         const div = document.createElement('div')
         div.className = 'item-card listo'
@@ -121,7 +128,6 @@
         h.textContent = `${p.mesaCodigo} · ${p.codigo}`
         const detalle = document.createElement('div')
         detalle.style.fontSize = '13px'
-        detalle.style.margin = '6px 0 10px'
         detalle.textContent = (p.items || []).map((i) => `${i.cantidad}x ${i.nombre}`).join(', ')
 
         const btn = document.createElement('button')
@@ -138,15 +144,11 @@
     }
 
     function mostrarAlertas(mesas) {
+      const seccion = document.getElementById('seccionAlertas')
       const caja = document.getElementById('listaAlertas')
       caja.innerHTML = ''
       const alertas = mesas.filter((m) => m.llamandoMozo || m.estado === 'PIDIENDO_CUENTA')
-      if (alertas.length === 0) {
-        caja.textContent = 'Sin alertas activas.'
-        caja.className = 'muted'
-        return
-      }
-      caja.className = ''
+      seccion.style.display = alertas.length ? 'block' : 'none'
       alertas.forEach((m) => {
         const div = document.createElement('div')
         div.className = 'item-card alerta'
@@ -154,7 +156,6 @@
         h.textContent = m.codigo
         const msg = document.createElement('div')
         msg.style.fontSize = '13px'
-        msg.style.margin = '6px 0 10px'
         msg.textContent = m.motivoLlamado || 'Solicita asistencia'
 
         const btn = document.createElement('button')
@@ -171,32 +172,29 @@
     }
 
     function mostrarEnCurso(pedidos) {
-      const caja = document.getElementById('listaEnCurso')
-      caja.innerHTML = ''
+      const tbody = document.getElementById('tablaEnCurso')
+      tbody.innerHTML = ''
       const enCurso = pedidos.filter((p) => p.estado !== 'LISTO')
       if (enCurso.length === 0) {
-        caja.textContent = 'No hay otros pedidos activos.'
-        caja.className = 'muted'
+        const tr = document.createElement('tr')
+        const td = document.createElement('td')
+        td.colSpan = 5
+        td.className = 'muted'
+        td.textContent = 'No hay otros pedidos activos.'
+        tr.appendChild(td)
+        tbody.appendChild(tr)
         return
       }
-      caja.className = ''
       enCurso.forEach((p) => {
-        const div = document.createElement('div')
-        div.className = 'item-card'
-        const h = document.createElement('strong')
-        h.textContent = `${p.mesaCodigo} · ${p.codigo}`
-        const estado = document.createElement('div')
-        estado.className = 'muted'
-        estado.style.margin = '4px 0'
-        estado.textContent = textoEstadoPedido(p)
-        const detalle = document.createElement('div')
-        detalle.style.fontSize = '13px'
-        detalle.textContent = (p.items || []).map((i) => `${i.cantidad}x ${i.nombre}`).join(', ')
-
-        div.appendChild(h)
-        div.appendChild(estado)
-        div.appendChild(detalle)
-        caja.appendChild(div)
+        const tr = document.createElement('tr')
+        const platosTxt = (p.items || []).map((i) => `${i.cantidad}x ${i.nombre}`).join(', ')
+        const pagoTxt = p.pagado ? `Pagado (${p.metodoPago || '-'})` : 'Pendiente'
+        ;[p.mesaCodigo, p.codigo, textoEstadoPedido(p), platosTxt, pagoTxt].forEach((val) => {
+          const td = document.createElement('td')
+          td.textContent = val
+          tr.appendChild(td)
+        })
+        tbody.appendChild(tr)
       })
     }
 

@@ -55,9 +55,13 @@
           <input id="tarjetaCvv" type="password" maxlength="4" placeholder="CVV">
         </div>
 
-        <div id="datosYape" class="form-row" style="display:none;margin-bottom:12px">
-          <input id="yapeCelular" type="text" maxlength="12" placeholder="Número de celular">
-          <input id="yapeCodigo" type="text" maxlength="8" placeholder="Código de aprobación">
+        <div id="datosYape" class="qr-caja">
+          <div id="qrYapeSvg" class="qr-svg"></div>
+          <div>
+            <strong style="display:block;color:var(--text-high);margin-bottom:4px">Pago con Yape o Plin</strong>
+            <div class="muted" id="yapeMontoTxt">Total a pagar: S/ 0.00</div>
+            <div class="muted" id="yapeRefTxt" style="margin-top:4px;font-size:12px"></div>
+          </div>
         </div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -93,7 +97,7 @@
       <div class="menu-grid" id="listaPlatos"></div>
     </div>
 
-    <%- include('partials/asistente', { tituloAsistente: 'Asistente de la carta', placeholderAsistente: 'Ej: ¿Qué puedo comer hoy?' }) %>
+    <%- include('partials/asistente', { tituloAsistente: 'Asistente de la carta', placeholderAsistente: 'Ej: ¿Qué puedo comer hoy?', rolAsistente: 'cliente' }) %>
   </div>
 
   <div id="barraCarrito" class="cart-bar">
@@ -306,6 +310,7 @@
       document.getElementById('cajaResena').style.display = 'none'
       document.getElementById('codigoPedido').textContent = ped.codigo
       document.getElementById('totalPedido').textContent = formatoPrecio(ped.total)
+      document.getElementById('yapeMontoTxt').textContent = `Total a pagar: ${formatoPrecio(ped.total)}`
 
       const cajaPago = document.getElementById('cajaPago')
       const bannerPago = document.getElementById('avisoPagoAprobado')
@@ -387,12 +392,40 @@
       mostrarAviso('Pedido enviado directo a cocina')
     }
 
+    function dibujarQrAleatorio() {
+      const n = 21
+      const esPatron = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7)
+      let rects = ''
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          let on = false
+          if (esPatron(r, c)) {
+            const rr = r >= n - 7 ? r - (n - 7) : r
+            const cc = c >= n - 7 ? c - (n - 7) : c
+            on = rr === 0 || rr === 6 || cc === 0 || cc === 6 || (rr >= 2 && rr <= 4 && cc >= 2 && cc <= 4)
+          } else {
+            on = Math.random() > 0.48
+          }
+          if (on) rects += `<rect x="${c * 5}" y="${r * 5}" width="5" height="5" fill="#1f1a16"/>`
+        }
+      }
+      document.getElementById('qrYapeSvg').innerHTML = `<svg width="105" height="105" viewBox="0 0 105 105">${rects}</svg>`
+      document.getElementById('yapeRefTxt').textContent = `Código: YP-${Math.floor(100000 + Math.random() * 900000)}`
+    }
+
     function elegirMetodo(btn, metodo) {
       metodoPago = metodo
       document.querySelectorAll('.pay-opt').forEach((b) => b.classList.remove('selected'))
       btn.classList.add('selected')
       document.getElementById('datosTarjeta').style.display = metodo === 'Tarjeta' ? 'grid' : 'none'
-      document.getElementById('datosYape').style.display = metodo === 'Yape / Plin' ? 'grid' : 'none'
+      const yapeBox = document.getElementById('datosYape')
+      if (metodo === 'Yape / Plin') {
+        yapeBox.style.display = 'flex'
+        dibujarQrAleatorio()
+      } else {
+        yapeBox.style.display = 'none'
+      }
     }
 
     async function pagarAhora() {
@@ -404,13 +437,6 @@
         const cvv = document.getElementById('tarjetaCvv').value.trim()
         if (!num || !tit || !exp || !cvv) {
           mostrarAviso('Completa los datos de la tarjeta')
-          return
-        }
-      } else if (metodoPago === 'Yape / Plin') {
-        const cel = document.getElementById('yapeCelular').value.trim()
-        const cod = document.getElementById('yapeCodigo').value.trim()
-        if (!cel || !cod) {
-          mostrarAviso('Ingresa tu número de celular y código de aprobación')
           return
         }
       }
@@ -425,7 +451,7 @@
         mostrarAviso(data.message || 'Error al procesar pago')
         return
       }
-      ;['tarjetaNumero', 'tarjetaTitular', 'tarjetaExp', 'tarjetaCvv', 'yapeCelular', 'yapeCodigo']
+      ;['tarjetaNumero', 'tarjetaTitular', 'tarjetaExp', 'tarjetaCvv']
         .forEach((id) => { document.getElementById(id).value = '' })
       mostrarPedidoActivo(data.pedido)
       mostrarAviso('Pago aprobado')

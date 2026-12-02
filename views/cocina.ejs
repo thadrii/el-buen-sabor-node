@@ -7,11 +7,13 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="wrap-amplio">
-    <header>
+  <header class="topbar">
+    <div class="topbar-inner">
       <div>
-        <h1>Pedidos en cocina</h1>
-        <span id="nombreUsuario" class="muted"></span>
+        <h1>Cocina · El Buen Sabor</h1>
+        <div class="subtitulo-barra">
+          <span id="nombreUsuario"></span> · <span id="resumenCocina">0 pendientes</span>
+        </div>
       </div>
       <div class="nav">
         <span id="reloj" style="font-size:13px;font-weight:700;color:var(--text-high)"></span>
@@ -19,11 +21,13 @@
         <a href="/dashboard" class="btn" id="enlacePanel" style="display:none">Panel</a>
         <button type="button" class="btn" onclick="cerrarSesion()">Salir</button>
       </div>
-    </header>
+    </div>
+  </header>
 
+  <div class="wrap-amplio">
     <div class="con-asistente">
-      <main class="pedidos-grid col-principal" id="listaPedidos"></main>
-      <%- include('partials/asistente', { tituloAsistente: 'Asistente de cocina', placeholderAsistente: 'Ej: ¿Qué pedidos siguen o tienen notas?' }) %>
+      <main class="pedidos-grid" id="listaPedidos"></main>
+      <%- include('partials/asistente', { tituloAsistente: 'Asistente de cocina', placeholderAsistente: 'Ej: ¿Qué pedidos siguen o tienen notas?', rolAsistente: 'cocinero' }) %>
     </div>
   </div>
 
@@ -35,7 +39,7 @@
       window.location.href = '/login'
     }
 
-    document.getElementById('nombreUsuario').textContent = `${usuario.nombre} (${usuario.rol})`
+    document.getElementById('nombreUsuario').textContent = `${usuario.nombre}`
     if (usuario.rol === 'admin') {
       document.getElementById('enlaceMozo').style.display = 'inline-flex'
       document.getElementById('enlacePanel').style.display = 'inline-flex'
@@ -77,6 +81,9 @@
       })
       if (res.status === 401 || res.status === 403) return cerrarSesion()
       pedidos = await res.json()
+      const nuevos = pedidos.filter((p) => p.estado === 'CREADO').length
+      const prep = pedidos.filter((p) => p.estado === 'EN_COCINA').length
+      document.getElementById('resumenCocina').textContent = `${nuevos} nuevos · ${prep} en preparación`
       mostrarPedidos()
     }
 
@@ -106,10 +113,10 @@
       const ahora = Date.now()
       pedidos.forEach((p) => {
         const tarjeta = document.createElement('article')
-        tarjeta.className = 'ticket ' + (p.estado === 'CREADO' ? 'nuevo' : 'preparando')
+        tarjeta.className = 'ticket-cocina ' + (p.estado === 'CREADO' ? 'nuevo' : 'preparando')
 
-        const cabeza = document.createElement('div')
-        cabeza.className = 'ticket-head'
+        const top = document.createElement('div')
+        top.className = 'ticket-top'
         const izq = document.createElement('div')
         const mesa = document.createElement('div')
         mesa.className = 'mesa-big'
@@ -120,13 +127,18 @@
         izq.appendChild(mesa)
         izq.appendChild(codigo)
 
-        const estadoTxt = document.createElement('span')
-        estadoTxt.className = 'estado-txt ' + (p.estado === 'CREADO' ? 'estado-libre' : 'estado-ocupada')
-        estadoTxt.textContent = p.estado === 'CREADO' ? 'Nuevo' : 'Preparando'
+        const creadoMs = p.createdAt ? new Date(p.createdAt).getTime() : ahora
+        const transcurrido = Number.isFinite(creadoMs) ? ahora - creadoMs : 0
+        const crono = document.createElement('div')
+        crono.className = 'timer' + (transcurrido > 600000 ? ' late' : transcurrido > 300000 ? ' warn' : '')
+        crono.dataset.creado = Number.isFinite(creadoMs) ? creadoMs : ahora
+        crono.textContent = formatoTiempo(transcurrido)
 
-        cabeza.appendChild(izq)
-        cabeza.appendChild(estadoTxt)
+        top.appendChild(izq)
+        top.appendChild(crono)
 
+        const cuerpo = document.createElement('div')
+        cuerpo.className = 'ticket-body'
         const ul = document.createElement('ul')
         ul.className = 'items-list'
         ;(p.items || []).forEach((it) => {
@@ -134,12 +146,6 @@
           li.textContent = `${it.cantidad}x ${it.nombre}`
           ul.appendChild(li)
         })
-
-        const cuerpo = document.createElement('div')
-        cuerpo.style.display = 'flex'
-        cuerpo.style.flexDirection = 'column'
-        cuerpo.style.gap = '10px'
-        cuerpo.appendChild(cabeza)
         cuerpo.appendChild(ul)
 
         if (p.notasGenerales) {
@@ -150,17 +156,7 @@
         }
 
         const pie = document.createElement('div')
-        pie.style.display = 'flex'
-        pie.style.flexDirection = 'column'
-        pie.style.gap = '10px'
-
-        const creadoMs = p.createdAt ? new Date(p.createdAt).getTime() : ahora
-        const transcurrido = Number.isFinite(creadoMs) ? ahora - creadoMs : 0
-        const crono = document.createElement('div')
-        crono.className = 'timer' + (transcurrido > 600000 ? ' late' : transcurrido > 300000 ? ' warn' : '')
-        crono.dataset.creado = Number.isFinite(creadoMs) ? creadoMs : ahora
-        crono.textContent = formatoTiempo(transcurrido)
-
+        pie.className = 'ticket-foot'
         const btn = document.createElement('button')
         btn.type = 'button'
         if (p.estado === 'CREADO') {
@@ -172,9 +168,9 @@
           btn.textContent = 'Marcar listo'
           btn.onclick = () => cambiarEstado(p.id, 'LISTO')
         }
-
-        pie.appendChild(crono)
         pie.appendChild(btn)
+
+        tarjeta.appendChild(top)
         tarjeta.appendChild(cuerpo)
         tarjeta.appendChild(pie)
         lista.appendChild(tarjeta)
