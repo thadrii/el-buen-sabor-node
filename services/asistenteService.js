@@ -137,6 +137,15 @@ function resumirPedidos(lista) {
 
 class AsistenteService {
   async estadoPersonal(rol) {
+    const platosLista = (await Plato.find({}).sort({ nombre: 1 })).map((p) => ({
+      nombre: p.nombre,
+      stock: p.stock ?? 20,
+      activo: Boolean(p.activo)
+    }))
+    const stockPlatos = platosLista
+      .map((p) => `${p.nombre}: ${p.stock}${p.activo ? '' : ' (oculto)'}`)
+      .join(', ')
+
     if (rol === 'mozo') {
       const [pedidos, alertas] = await Promise.all([
         Pedido.find({ estado: { $in: ['CREADO', 'EN_COCINA', 'LISTO', 'ENTREGADO'] } }).sort({ createdAt: 1 }),
@@ -149,6 +158,8 @@ class AsistenteService {
         listosParaEntregar: listos.length ? resumirPedidos(listos) : 'Ninguno todavía',
         pendientesEnCocina: porPreparar.length ? resumirPedidos(porPreparar) : 'Ninguno',
         alertasDeMesa: alertas.map((m) => `${m.codigo} (${m.motivoLlamado || m.estado})`).join(', ') || 'Ninguna',
+        stockPlatos,
+        platosLista,
         conteo: { listos: listos.length, enCocina: porPreparar.length, alertas: alertas.length }
       }
     }
@@ -160,6 +171,8 @@ class AsistenteService {
       return {
         nuevos: resumirPedidos(nuevos),
         preparando: resumirPedidos(preparando),
+        stockPlatos,
+        platosLista,
         conteo: { nuevos: nuevos.length, preparando: preparando.length }
       }
     }
@@ -170,7 +183,7 @@ class AsistenteService {
     const ocupadas = mesas.filter((m) => m.estado !== 'LIBRE').length
     const enCocina = pedidos.filter((p) => p.estado === 'CREADO' || p.estado === 'EN_COCINA').length
     const prom = resenas.length ? (resenas.reduce((a, r) => a + r.estrellas, 0) / resenas.length).toFixed(1) : '5.0'
-    return { totalPedidos: pedidos.length, pagados: pagados.length, ingresos, enCocina, mesasOcupadas: `${ocupadas}/${mesas.length}`, calificacion: `${prom}/5 (${resenas.length} reseñas)` }
+    return { totalPedidos: pedidos.length, pagados: pagados.length, ingresos, enCocina, mesasOcupadas: `${ocupadas}/${mesas.length}`, calificacion: `${prom}/5 (${resenas.length} reseñas)`, stockPlatos, platosLista }
   }
 
   async llamarLLM(messages) {
@@ -190,6 +203,21 @@ class AsistenteService {
 
   respuestaLocal(rol, consulta, busq, estado) {
     const q = normalizar(consulta)
+    if (rol !== 'cliente' && estado?.platosLista && /\b(stock|quedan|queda|cuant[oa]s|inventario|agotad|disponible)\b/.test(q)) {
+      const palabras = q
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length > 2 && !IGNORAR.has(w) && !['stock', 'quedan', 'queda', 'cuantos', 'cuantas', 'inventario', 'platos'].includes(w))
+      const coincidencias = palabras.length
+        ? estado.platosLista.filter((p) => {
+            const nomRaices = new Set(normalizar(p.nombre).split(/[^a-z0-9]+/).map(raizToken))
+            return palabras.some((w) => nomRaices.has(raizToken(w)))
+          })
+        : []
+      if (coincidencias.length) {
+        return `Stock actual: ${coincidencias.map((p) => `${p.nombre}: ${p.stock} unidad(es)`).join(', ')}.`
+      }
+      return `Stock en carta: ${estado.stockPlatos}.`
+    }
     if (rol === 'mozo') {
       if (q.includes('entregar') || q.includes('listo')) return `Listos para entregar: ${estado.listosParaEntregar}`
       if (q.includes('preparar') || q.includes('cocina') || q.includes('falta')) return `En cocina: ${estado.pendientesEnCocina}`
@@ -305,7 +333,8 @@ class AsistenteService {
     }
 
     const estado = await this.estadoPersonal(rol)
-    const systemPrompt = `Eres el asistente operativo de Sabores Milenarios para ${nombre || rol} (${rol}). Responde breve, claro y amable en español usando SOLO estos datos en vivo:\n${JSON.stringify(estado)}`
+    const { platosLista, ...datosPrompt } = estado
+    const systemPrompt = `Eres el asistente operativo de Sabores Milenarios para ${nombre || rol} (${rol}). Responde breve, claro y amable en español usando SOLO estos datos en vivo (incluye stockPlatos si preguntan cuántos platos quedan):\n${JSON.stringify(datosPrompt)}`
 
     try {
       const respuestaIA = await this.llamarLLM([
@@ -313,7 +342,7 @@ class AsistenteService {
         ...previos,
         { role: 'user', content: texto || 'Resumen actual' }
       ])
-      if (respuestaIA && !respuestaIA.startsWith('{')) {
+      if (respuestaIA && !respuestaIA.startsWith('{') && !/no tengo informaci[oó]n|no cuento con informaci[oó]n/i.test(respuestaIA)) {
         return { mensaje: respuestaIA, respuesta: respuestaIA, recomendaciones: [], modo: 'ia' }
       }
     } catch (_) {}

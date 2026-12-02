@@ -98,6 +98,39 @@
       if (res.ok) await cargarCocina()
     }
 
+    function crearVisualPlatoCocina(p) {
+      const box = document.createElement('div')
+      box.className = 'ticket-visual'
+      const preparando = p.estado === 'EN_COCINA'
+      const acento = preparando ? '#a65c06' : '#b83b14'
+      const bebida = '#8b2f56'
+      const vapor = preparando
+        ? `<path d="M58 21 C55 15,61 12,58 6 M70 19 C67 13,73 10,70 4 M82 21 C79 15,85 12,82 6" fill="none" stroke="${acento}" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>`
+        : ''
+      box.innerHTML = `
+        <svg viewBox="0 0 180 82" aria-hidden="true">
+          <polygon points="16,52 106,24 166,44 76,74" fill="#ebe1d2" stroke="#c8b79f" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon points="16,52 76,74 76,78 16,56" fill="#d5c4ac" stroke="#b9a488" stroke-width="1"/>
+          <polygon points="76,74 166,44 166,48 76,78" fill="#c2ae92" stroke="#b9a488" stroke-width="1"/>
+          <ellipse cx="70" cy="49" rx="28" ry="15" fill="#ffffff" stroke="${acento}" stroke-width="1.5"/>
+          <ellipse cx="70" cy="48" rx="20" ry="10" fill="#f7f2e8" stroke="#dfd4c4" stroke-width="1"/>
+          <ellipse cx="66" cy="46" rx="10" ry="5.5" fill="#d36f2b"/>
+          <ellipse cx="77" cy="49" rx="6" ry="3.5" fill="#5e9652"/>
+          <ellipse cx="62" cy="51" rx="4.5" ry="2.5" fill="#e5b347"/>
+          <line x1="100" y1="53" x2="112" y2="49" stroke="#857869" stroke-width="2" stroke-linecap="round"/>
+          <line x1="103" y1="56" x2="115" y2="52" stroke="#857869" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="128" cy="43" rx="9.5" ry="4.8" fill="rgba(31,26,22,0.12)"/>
+          <path d="M120 20 L121 41 A8 4 0 0 0 135 41 L136 20 Z" fill="#eaf4fb" stroke="#7aa6c4" stroke-width="1.2"/>
+          <path d="M120.7 28 L121.2 40.5 A7.5 3.6 0 0 0 134.8 40.5 L135.3 28 Z" fill="${bebida}" opacity="0.88"/>
+          <ellipse cx="128" cy="28" rx="7.3" ry="3.4" fill="#b44d79"/>
+          <ellipse cx="128" cy="20" rx="8" ry="3.8" fill="rgba(255,255,255,0.65)" stroke="#7aa6c4" stroke-width="1.2"/>
+          <line x1="130" y1="26" x2="136" y2="11" stroke="#b83b14" stroke-width="1.8" stroke-linecap="round"/>
+          ${vapor}
+        </svg>
+      `
+      return box
+    }
+
     function mostrarPedidos() {
       const lista = document.getElementById('listaPedidos')
       lista.innerHTML = ''
@@ -138,6 +171,7 @@
 
         const cuerpo = document.createElement('div')
         cuerpo.className = 'ticket-body'
+        cuerpo.appendChild(crearVisualPlatoCocina(p))
         const ul = document.createElement('ul')
         ul.className = 'items-list'
         ;(p.items || []).forEach((it) => {

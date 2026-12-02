@@ -111,6 +111,20 @@
       return p.estado
     }
 
+    function crearIconoBandejaMozo() {
+      const wrap = document.createElement('div')
+      wrap.innerHTML = `
+        <svg viewBox="0 0 96 60" aria-hidden="true">
+          <ellipse cx="46" cy="46" rx="34" ry="9" fill="#d9efe2" stroke="#1e6b45" stroke-width="1.4"/>
+          <path d="M22 42 C22 21, 56 21, 56 42 Z" fill="#ffffff" stroke="#1e6b45" stroke-width="1.4"/>
+          <circle cx="39" cy="21" r="3" fill="#1e6b45"/>
+          <path d="M64 26 L65 42 A5 2.5 0 0 0 75 42 L76 26 Z" fill="#f7f2e8" stroke="#1e6b45" stroke-width="1.2"/>
+          <path d="M64.6 32 L65 41.5 A4.6 2.2 0 0 0 75 41.5 L75.4 32 Z" fill="#8b2f56" opacity="0.85"/>
+        </svg>
+      `
+      return wrap.firstElementChild
+    }
+
     function mostrarListos(pedidos) {
       const caja = document.getElementById('listaListos')
       caja.innerHTML = ''
@@ -123,8 +137,13 @@
       listos.forEach((p) => {
         const div = document.createElement('div')
         div.className = 'item-card listo'
+        const head = document.createElement('div')
+        head.className = 'mozo-card-head'
         const h = document.createElement('strong')
         h.textContent = `${p.mesaCodigo} · ${p.codigo}`
+        head.appendChild(h)
+        head.appendChild(crearIconoBandejaMozo())
+
         const detalle = document.createElement('div')
         detalle.style.fontSize = '13px'
         detalle.textContent = (p.items || []).map((i) => `${i.cantidad}x ${i.nombre}`).join(', ')
@@ -135,7 +154,7 @@
         btn.textContent = 'Entregar en mesa'
         btn.onclick = () => entregarPedido(p.id)
 
-        div.appendChild(h)
+        div.appendChild(head)
         div.appendChild(detalle)
         div.appendChild(btn)
         caja.appendChild(div)

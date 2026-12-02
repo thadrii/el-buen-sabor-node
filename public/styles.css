@@ -640,6 +640,36 @@ input:focus, select:focus, textarea:focus {
   flex: 1;
 }
 
+.ticket-visual {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #faf6ef;
+  border: 1px dashed var(--border);
+}
+
+.ticket-visual svg {
+  width: 170px;
+  height: 76px;
+  display: block;
+}
+
+.mozo-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.mozo-card-head svg {
+  width: 68px;
+  height: 44px;
+  flex-shrink: 0;
+  display: block;
+}
+
 .ticket-foot { padding: 0 16px 16px; }
 .mesa-big { font-size: 19px; font-weight: 700; color: var(--text-high); }
 
