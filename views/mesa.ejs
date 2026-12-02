@@ -47,6 +47,23 @@
           <button type="button" class="pay-opt" onclick="elegirMetodo(this, 'Yape / Plin')">Yape / Plin</button>
           <button type="button" class="pay-opt" onclick="elegirMetodo(this, 'Efectivo')">Efectivo</button>
         </div>
+
+        <div id="datosTarjeta" class="form-row" style="margin-bottom:12px">
+          <input id="tarjetaNumero" type="text" maxlength="19" placeholder="Número de tarjeta">
+          <input id="tarjetaTitular" type="text" placeholder="Titular de la tarjeta">
+          <input id="tarjetaExp" type="text" maxlength="5" placeholder="MM/AA">
+          <input id="tarjetaCvv" type="password" maxlength="4" placeholder="CVV">
+        </div>
+
+        <div id="datosYape" class="form-row" style="display:none;margin-bottom:12px">
+          <input id="yapeCelular" type="text" maxlength="12" placeholder="Número de celular">
+          <input id="yapeCodigo" type="text" maxlength="8" placeholder="Código de aprobación">
+        </div>
+
+        <div id="datosEfectivo" style="display:none;margin-bottom:12px">
+          <input id="efectivoMonto" type="text" placeholder="¿Con cuánto pagas? (Ej: S/ 50.00 o exacto)">
+        </div>
+
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn btn-ok" style="flex:1" onclick="pagarAhora()">Pagar ahora</button>
           <button type="button" class="btn" onclick="pedirCuentaMozo()">Pedir la cuenta al mozo</button>
@@ -378,10 +395,31 @@
       metodoPago = metodo
       document.querySelectorAll('.pay-opt').forEach((b) => b.classList.remove('selected'))
       btn.classList.add('selected')
+      document.getElementById('datosTarjeta').style.display = metodo === 'Tarjeta' ? 'grid' : 'none'
+      document.getElementById('datosYape').style.display = metodo === 'Yape / Plin' ? 'grid' : 'none'
+      document.getElementById('datosEfectivo').style.display = metodo === 'Efectivo' ? 'block' : 'none'
     }
 
     async function pagarAhora() {
       if (!pedidoActivo) return
+      if (metodoPago === 'Tarjeta') {
+        const num = document.getElementById('tarjetaNumero').value.trim()
+        const tit = document.getElementById('tarjetaTitular').value.trim()
+        const exp = document.getElementById('tarjetaExp').value.trim()
+        const cvv = document.getElementById('tarjetaCvv').value.trim()
+        if (!num || !tit || !exp || !cvv) {
+          mostrarAviso('Completa los datos de la tarjeta')
+          return
+        }
+      } else if (metodoPago === 'Yape / Plin') {
+        const cel = document.getElementById('yapeCelular').value.trim()
+        const cod = document.getElementById('yapeCodigo').value.trim()
+        if (!cel || !cod) {
+          mostrarAviso('Ingresa tu número de celular y código de aprobación')
+          return
+        }
+      }
+
       const res = await fetch(`/api/pedidos/${encodeURIComponent(pedidoActivo.id)}/pagar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -392,6 +430,8 @@
         mostrarAviso(data.message || 'Error al procesar pago')
         return
       }
+      ;['tarjetaNumero', 'tarjetaTitular', 'tarjetaExp', 'tarjetaCvv', 'yapeCelular', 'yapeCodigo', 'efectivoMonto']
+        .forEach((id) => { document.getElementById(id).value = '' })
       mostrarPedidoActivo(data.pedido)
       mostrarAviso('Pago aprobado')
     }
