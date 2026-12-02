@@ -61,10 +61,10 @@
               <input id="descripcionPlato" type="text" placeholder="Descripción breve">
               <input id="imagenPlato" type="text" placeholder="URL de imagen (opcional)">
               <input id="archivoImagenPlato" type="file" accept="image/*" title="Subir imagen (opcional)" style="padding:7px">
-              <div style="display:flex;gap:8px">
-                <button type="submit" id="btnGuardarPlato" class="btn btn-primary" style="flex:1">Guardar plato</button>
-                <button type="button" id="btnCancelarPlato" class="btn" style="display:none" onclick="cancelarEdicionPlato()">Cancelar</button>
-              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+              <button type="submit" id="btnGuardarPlato" class="btn btn-primary">Guardar plato</button>
+              <button type="button" id="btnCancelarPlato" class="btn" style="display:none" onclick="cancelarEdicionPlato()">Cancelar edición</button>
             </div>
           </form>
           <div id="msgPlato" class="msg" style="margin-bottom:14px"></div>
@@ -337,6 +337,8 @@
       document.getElementById('archivoImagenPlato').value = ''
       document.getElementById('btnGuardarPlato').textContent = 'Actualizar plato'
       document.getElementById('btnCancelarPlato').style.display = 'inline-flex'
+      document.getElementById('tab-carta').scrollIntoView({ behavior: 'smooth', block: 'start' })
+      document.getElementById('nombrePlato').focus()
     }
 
     function cancelarEdicionPlato() {
