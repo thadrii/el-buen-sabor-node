@@ -114,7 +114,8 @@ class AsistenteService {
 
     const platos = await Plato.find({ activo: true })
     const carta = platos.map((p) => `- ${p.nombre} (${p.categoria}, S/ ${p.precio}, ~${p.tiempoPrepMin} min): ${p.descripcion}`).join('\n')
-    return { rol: 'cliente', platos, resumen: `Carta real disponible:\n${carta}`, recomendaciones: [] }
+    const infoNegocio = 'Restaurante El Buen Sabor. Pagos en mesa: Tarjeta, Yape / Plin y Efectivo. Mesas en Piso 1 y Piso 2.'
+    return { rol: 'cliente', platos, resumen: `${infoNegocio}\nCarta real disponible:\n${carta}`, recomendaciones: [] }
   }
 
   async consultarIA(systemPrompt, historial = [], consulta = '') {
@@ -172,7 +173,29 @@ class AsistenteService {
     if (ctx.rol === 'admin') return ctx.resumen
 
     if (!ctx.platos.length) return 'No hay platos disponibles en la carta ahora.'
-    return `Opciones recomendadas hoy: ${ctx.recomendaciones.map((p) => `${p.nombre} (S/ ${p.precio})`).join(', ')}.`
+    if (/\b(pagar|pago|tarjeta|yape|plin|efectivo)\b/.test(q)) {
+      return 'Puedes pagar desde tu mesa con Tarjeta, Yape / Plin o Efectivo.'
+    }
+    if (/\b(cuanto|precio|vale|cuesta)\b/.test(q) && ctx.recomendaciones.length) {
+      return ctx.recomendaciones.map((p) => `${p.nombre}: S/ ${p.precio} (~${p.tiempoPrepMin} min)`).join(' · ')
+    }
+    const palabrasClave = q.split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !['tiene', 'tienen', 'restaurante', 'buen', 'sabor', 'carta', 'menu'].includes(w))
+    const platoTexto = normalizar(ctx.platos.map((p) => `${p.nombre} ${p.descripcion} ${p.categoria}`).join(' '))
+    const algoDesconocido = palabrasClave.some((w) => !platoTexto.includes(w))
+    if (/\b(tiene|tienen|hay|venden)\b/.test(q) && algoDesconocido) {
+      return `No tenemos eso en la carta de El Buen Sabor. Como alternativas reales tenemos: ${ctx.recomendaciones.map((p) => `${p.nombre} (S/ ${p.precio})`).join(', ')}.`
+    }
+    return `Opciones disponibles en carta: ${ctx.recomendaciones.map((p) => `${p.nombre} (S/ ${p.precio})`).join(', ')}.`
+  }
+
+  respuestaValidaCliente(respuestaIA, platos) {
+    if (/no tengo informaci[oó]n|no cuento con informaci[oó]n|no puedo confirmar/i.test(respuestaIA)) return false
+    const preciosReales = new Set(platos.map((p) => Number(p.precio)))
+    const preciosCitados = [...respuestaIA.matchAll(/s\/\s*(\d+(?:\.\d+)?)/gi)].map((m) => Number(m[1]))
+    if (preciosCitados.some((n) => !preciosReales.has(n))) return false
+    const mencionaPlato = platos.some((p) => normalizar(respuestaIA).includes(normalizar(p.nombre)))
+    const niegaExistencia = /\bno (tenemos|contamos|hay|ofrecemos|está|esta)\b/i.test(respuestaIA)
+    return mencionaPlato || niegaExistencia
   }
 
   async responder({ consulta = '', historial = [], rol = 'cliente', nombre = '' }) {
@@ -189,24 +212,24 @@ class AsistenteService {
     }
 
     const rolInfo = {
-      cliente: `Asistente de mesa de El Buen Sabor. Sugiere 2 o 3 platos EXACTOS de la carta real (por ejemplo: ${ctx.recomendaciones.map((p) => p.nombre).join(', ')}). PROHIBIDO inventar platos que no estén en la lista.`,
+      cliente: `Eres el asistente oficial de El Buen Sabor. SIEMPRE conoces la carta real que aparece abajo; nunca digas que no tienes información del menú. Si preguntan por algo que NO está en la lista, di claro que no lo tenemos y ofrece las opciones más parecidas de la lista con su precio exacto en S/. Sugerencias cercanas: ${ctx.recomendaciones.map((p) => `${p.nombre} (S/ ${p.precio})`).join(', ')}.`,
       mozo: `Asistente del mozo ${nombre}. Informa pedidos listos, en cocina y alertas.`,
       cocinero: `Asistente de cocina para ${nombre}. Informa comandas pendientes y notas.`,
       admin: `Asistente del administrador ${nombre}. Resume ventas, pedidos, mesas y reseñas.`
     }[ctx.rol]
 
-    const systemPrompt = `${rolInfo}\nReglas: Responde breve en español solo sobre el restaurante El Buen Sabor usando ÚNICAMENTE los datos reales de abajo. No inventes platos ni ingredientes. Si preguntan algo ajeno al restaurante (chistes, código, clima, política, etc.), indica en una línea que solo atiendes consultas del restaurante.\n${ctx.resumen}`
+    const systemPrompt = `${rolInfo}\nReglas: Responde breve en español solo sobre el restaurante El Buen Sabor usando ÚNICAMENTE los datos reales de abajo. No inventes platos ni precios. Si preguntan algo ajeno al restaurante (chistes, código, clima, política, etc.), indica en una línea que solo atiendes consultas del restaurante.\n${ctx.resumen}`
 
     try {
       const respuestaIA = await this.consultarIA(systemPrompt, historial, texto)
       if (respuestaIA) {
         if (ctx.rol === 'cliente') {
-          const mencionados = ctx.platos.filter((p) => normalizar(respuestaIA).includes(normalizar(p.nombre)))
-          if (!mencionados.length) {
+          if (!this.respuestaValidaCliente(respuestaIA, ctx.platos)) {
             const mensaje = this.respuestaLocal(ctx, texto)
             return { mensaje, respuesta: mensaje, recomendaciones: ctx.recomendaciones, modo: 'local' }
           }
-          ctx.recomendaciones = mencionados.slice(0, 3)
+          const mencionados = ctx.platos.filter((p) => normalizar(respuestaIA).includes(normalizar(p.nombre)))
+          if (mencionados.length) ctx.recomendaciones = mencionados.slice(0, 3)
         }
         return { mensaje: respuestaIA, respuesta: respuestaIA, recomendaciones: ctx.recomendaciones, modo: 'ia' }
       }
