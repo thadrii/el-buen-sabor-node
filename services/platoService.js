@@ -22,9 +22,13 @@ class PlatoService {
       ? data.etiquetas.map((t) => String(t).trim().toLowerCase()).filter(Boolean)
       : []
     const imagen = typeof data.imagen === 'string' ? data.imagen.trim() : ''
+    const stock = data.stock !== undefined && data.stock !== '' ? Math.round(Number(data.stock)) : 20
 
     if (!nombre || !Number.isFinite(precio) || precio <= 0) {
       throw new Error('Nombre y precio válido (> 0) son obligatorios')
+    }
+    if (!Number.isFinite(stock) || stock < 0) {
+      throw new Error('El stock debe ser 0 o mayor')
     }
 
     const plato = new Plato({
@@ -35,6 +39,7 @@ class PlatoService {
       tiempoPrepMin,
       etiquetas,
       imagen,
+      stock,
       activo: data.activo !== undefined ? Boolean(data.activo) : true
     })
     return plato.save()
@@ -67,6 +72,13 @@ class PlatoService {
       patch.etiquetas = data.etiquetas.map((t) => String(t).trim().toLowerCase()).filter(Boolean)
     }
     if (typeof data.imagen === 'string') patch.imagen = data.imagen.trim()
+    if (data.stock !== undefined && data.stock !== '') {
+      const stock = Math.round(Number(data.stock))
+      if (!Number.isFinite(stock) || stock < 0) {
+        throw new Error('El stock debe ser 0 o mayor')
+      }
+      patch.stock = stock
+    }
     if (data.activo !== undefined) patch.activo = Boolean(data.activo)
 
     return Plato.findByIdAndUpdate(id, patch, { returnDocument: 'after' })

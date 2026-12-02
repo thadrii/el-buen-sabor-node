@@ -14,8 +14,6 @@
         <div id="nombreUsuario" class="subtitulo-barra"></div>
       </div>
       <div class="nav">
-        <a href="/cocina" class="btn">Cocina</a>
-        <a href="/mozo" class="btn">Mozo</a>
         <button type="button" class="btn" onclick="cerrarSesion()">Salir</button>
       </div>
     </div>
@@ -53,6 +51,7 @@
               </select>
               <input id="precioPlato" type="number" step="0.5" min="1" placeholder="Precio (S/)" required>
               <input id="tiempoPlato" type="number" min="1" value="10" placeholder="Minutos prep">
+              <input id="stockPlato" type="number" min="0" value="20" placeholder="Stock (quedan)">
             </div>
             <div class="form-row">
               <input id="descripcionPlato" type="text" placeholder="Descripción breve">
@@ -65,9 +64,25 @@
             </div>
           </form>
           <div id="msgPlato" class="msg" style="margin-bottom:14px"></div>
+          <div class="form-row" style="margin-bottom:12px">
+            <input id="buscarPlato" type="search" placeholder="Buscar plato por nombre o descripción..." oninput="renderizarTablaCarta()">
+            <select id="filtroCategoriaCarta" onchange="renderizarTablaCarta()">
+              <option value="Todas">Todas las categorías</option>
+              <option value="Entradas">Entradas</option>
+              <option value="Platos">Platos</option>
+              <option value="Bebidas">Bebidas</option>
+              <option value="Postres">Postres</option>
+            </select>
+            <select id="filtroEstadoCarta" onchange="renderizarTablaCarta()">
+              <option value="Todos">Todos los estados</option>
+              <option value="DISPONIBLE">Disponible</option>
+              <option value="AGOTADO">Agotado</option>
+              <option value="OCULTO">Oculto</option>
+            </select>
+          </div>
           <table>
             <thead>
-              <tr><th>Foto</th><th>Plato</th><th>Categoría</th><th>Precio</th><th>Prep</th><th>Estado</th><th>Acciones</th></tr>
+              <tr><th>Foto</th><th>Plato</th><th>Categoría</th><th>Precio</th><th>Prep</th><th>Estado</th><th>Quedan</th><th>Acciones</th></tr>
             </thead>
             <tbody id="tablaCarta"></tbody>
           </table>
@@ -130,7 +145,7 @@
       ])
       if (resPanel.status === 401 || resPanel.status === 403) return cerrarSesion()
       const panel = await resPanel.json()
-      const platos = await resPlatos.json()
+      platosCarta = await resPlatos.json()
       const mesas = await resMesas.json()
 
       const r = panel.resumen
@@ -170,62 +185,7 @@
         tablaPedidos.appendChild(tr)
       })
 
-      const tablaCarta = document.getElementById('tablaCarta')
-      tablaCarta.innerHTML = ''
-      platos.forEach((pl) => {
-        const tr = document.createElement('tr')
-        const tdFoto = document.createElement('td')
-        if (pl.imagen) {
-          const img = document.createElement('img')
-          img.className = 'plato-thumb'
-          img.src = pl.imagen
-          img.alt = pl.nombre
-          img.onerror = () => { tdFoto.textContent = '-' }
-          tdFoto.appendChild(img)
-        } else {
-          tdFoto.textContent = '-'
-        }
-        tr.appendChild(tdFoto)
-        ;[
-          pl.nombre,
-          pl.categoria,
-          formatoPrecio(pl.precio),
-          `${pl.tiempoPrepMin} min`,
-          pl.activo ? 'Disponible' : 'Oculto'
-        ].forEach((v) => {
-          const td = document.createElement('td')
-          td.textContent = v
-          tr.appendChild(td)
-        })
-        const tdAccion = document.createElement('td')
-        tdAccion.style.display = 'flex'
-        tdAccion.style.gap = '6px'
-        tdAccion.style.flexWrap = 'wrap'
-
-        const btnEditar = document.createElement('button')
-        btnEditar.type = 'button'
-        btnEditar.className = 'btn'
-        btnEditar.textContent = 'Editar'
-        btnEditar.onclick = () => editarPlato(pl)
-
-        const btnEstado = document.createElement('button')
-        btnEstado.type = 'button'
-        btnEstado.className = 'btn'
-        btnEstado.textContent = pl.activo ? 'Ocultar' : 'Activar'
-        btnEstado.onclick = () => cambiarDisponibilidad(pl)
-
-        const btnEliminar = document.createElement('button')
-        btnEliminar.type = 'button'
-        btnEliminar.className = 'btn'
-        btnEliminar.textContent = 'Eliminar'
-        btnEliminar.onclick = () => eliminarPlato(pl.id)
-
-        tdAccion.appendChild(btnEditar)
-        tdAccion.appendChild(btnEstado)
-        tdAccion.appendChild(btnEliminar)
-        tr.appendChild(tdAccion)
-        tablaCarta.appendChild(tr)
-      })
+      renderizarTablaCarta()
 
       const listaResenas = document.getElementById('listaResenas')
       listaResenas.innerHTML = ''
@@ -354,7 +314,122 @@
       })
     }
 
+    let platosCarta = []
     let editandoPlatoId = null
+
+    function normalizarTexto(s = '') {
+      return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    }
+
+    function renderizarTablaCarta() {
+      const tablaCarta = document.getElementById('tablaCarta')
+      const q = normalizarTexto(document.getElementById('buscarPlato').value.trim())
+      const cat = document.getElementById('filtroCategoriaCarta').value
+      const est = document.getElementById('filtroEstadoCarta').value
+
+      const filtrados = platosCarta.filter((pl) => {
+        const stock = pl.stock ?? 20
+        if (q && !normalizarTexto(`${pl.nombre} ${pl.descripcion || ''}`).includes(q)) return false
+        if (cat !== 'Todas' && pl.categoria !== cat) return false
+        if (est === 'DISPONIBLE' && (!pl.activo || stock <= 0)) return false
+        if (est === 'AGOTADO' && (!pl.activo || stock > 0)) return false
+        if (est === 'OCULTO' && pl.activo) return false
+        return true
+      })
+
+      tablaCarta.innerHTML = ''
+      if (filtrados.length === 0) {
+        const tr = document.createElement('tr')
+        const td = document.createElement('td')
+        td.colSpan = 8
+        td.className = 'muted'
+        td.textContent = 'No se encontraron platos con ese filtro.'
+        tr.appendChild(td)
+        tablaCarta.appendChild(tr)
+        return
+      }
+
+      filtrados.forEach((pl) => {
+        const stock = pl.stock ?? 20
+        const estadoTxt = !pl.activo ? 'Oculto' : stock <= 0 ? 'Agotado' : 'Disponible'
+        const tr = document.createElement('tr')
+
+        const tdFoto = document.createElement('td')
+        if (pl.imagen) {
+          const img = document.createElement('img')
+          img.className = 'plato-thumb'
+          img.src = pl.imagen
+          img.alt = pl.nombre
+          img.onerror = () => { tdFoto.textContent = '-' }
+          tdFoto.appendChild(img)
+        } else {
+          tdFoto.textContent = '-'
+        }
+        tr.appendChild(tdFoto)
+
+        ;[
+          pl.nombre,
+          pl.categoria,
+          formatoPrecio(pl.precio),
+          `${pl.tiempoPrepMin} min`,
+          estadoTxt
+        ].forEach((v) => {
+          const td = document.createElement('td')
+          td.textContent = v
+          tr.appendChild(td)
+        })
+
+        const tdStock = document.createElement('td')
+        const stockCtrl = document.createElement('div')
+        stockCtrl.className = 'cap-btns'
+        const btnMenosStock = document.createElement('button')
+        btnMenosStock.type = 'button'
+        btnMenosStock.className = 'btn'
+        btnMenosStock.textContent = '-'
+        btnMenosStock.onclick = () => actualizarStockPlato(pl, Math.max(0, stock - 1))
+        const stockVal = document.createElement('strong')
+        stockVal.textContent = stock
+        const btnMasStock = document.createElement('button')
+        btnMasStock.type = 'button'
+        btnMasStock.className = 'btn'
+        btnMasStock.textContent = '+'
+        btnMasStock.onclick = () => actualizarStockPlato(pl, stock + 1)
+        stockCtrl.appendChild(btnMenosStock)
+        stockCtrl.appendChild(stockVal)
+        stockCtrl.appendChild(btnMasStock)
+        tdStock.appendChild(stockCtrl)
+        tr.appendChild(tdStock)
+
+        const tdAccion = document.createElement('td')
+        tdAccion.style.display = 'flex'
+        tdAccion.style.gap = '6px'
+        tdAccion.style.flexWrap = 'wrap'
+
+        const btnEditar = document.createElement('button')
+        btnEditar.type = 'button'
+        btnEditar.className = 'btn'
+        btnEditar.textContent = 'Editar'
+        btnEditar.onclick = () => editarPlato(pl)
+
+        const btnEstado = document.createElement('button')
+        btnEstado.type = 'button'
+        btnEstado.className = 'btn'
+        btnEstado.textContent = pl.activo ? 'Ocultar' : 'Activar'
+        btnEstado.onclick = () => cambiarDisponibilidad(pl)
+
+        const btnEliminar = document.createElement('button')
+        btnEliminar.type = 'button'
+        btnEliminar.className = 'btn'
+        btnEliminar.textContent = 'Eliminar'
+        btnEliminar.onclick = () => eliminarPlato(pl.id)
+
+        tdAccion.appendChild(btnEditar)
+        tdAccion.appendChild(btnEstado)
+        tdAccion.appendChild(btnEliminar)
+        tr.appendChild(tdAccion)
+        tablaCarta.appendChild(tr)
+      })
+    }
 
     function mostrarMensajePlato(texto, esError = false) {
       const box = document.getElementById('msgPlato')
@@ -370,6 +445,7 @@
       document.getElementById('categoriaPlato').value = pl.categoria
       document.getElementById('precioPlato').value = pl.precio
       document.getElementById('tiempoPlato').value = pl.tiempoPrepMin
+      document.getElementById('stockPlato').value = pl.stock ?? 20
       document.getElementById('descripcionPlato').value = pl.descripcion || ''
       document.getElementById('imagenPlato').value = pl.imagen || ''
       document.getElementById('archivoImagenPlato').value = ''
@@ -424,6 +500,7 @@
           categoria: document.getElementById('categoriaPlato').value,
           precio: Number(document.getElementById('precioPlato').value),
           tiempoPrepMin: Number(document.getElementById('tiempoPlato').value),
+          stock: Number(document.getElementById('stockPlato').value),
           descripcion: document.getElementById('descripcionPlato').value,
           imagen: document.getElementById('imagenPlato').value.trim()
         })
@@ -480,6 +557,18 @@
       cargarPanel()
     }
 
+    async function actualizarStockPlato(pl, nuevoStock) {
+      const res = await fetch(`/api/platos/${encodeURIComponent(pl.id)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ stock: nuevoStock })
+      })
+      if (res.ok) cargarPanel()
+    }
+
     async function cambiarDisponibilidad(pl) {
       const res = await fetch(`/api/platos/${encodeURIComponent(pl.id)}`, {
         method: 'PUT',
@@ -511,6 +600,7 @@
     socket.on('pedidosActualizados', cargarPanel)
     socket.on('mesasActualizadas', cargarPanel)
     socket.on('resenasActualizadas', cargarPanel)
+    socket.on('cartaActualizada', cargarPanel)
 
     cargarPanel()
   </script>

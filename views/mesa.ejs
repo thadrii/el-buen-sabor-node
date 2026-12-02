@@ -165,8 +165,12 @@
     function agregarPlato(platoId, cantidad = 1) {
       const plato = platos.find((x) => x.id === platoId)
       if (!plato) return
+      const stock = plato.stock ?? 20
+      if (stock <= 0) return mostrarAviso(`${plato.nombre} está agotado`)
       const cant = Math.max(1, Math.round(Number(cantidad) || 1))
       const existente = carrito.find((c) => c.platoId === platoId)
+      const actual = existente ? existente.cantidad : 0
+      if (actual + cant > stock) return mostrarAviso(`Solo quedan ${stock} de ${plato.nombre}`)
       if (existente) existente.cantidad += cant
       else carrito.push({ platoId: plato.id, nombre: plato.nombre, precio: plato.precio, cantidad: cant })
       actualizarBarraCarrito()
@@ -176,6 +180,11 @@
     function cambiarCantidad(platoId, cambio) {
       const idx = carrito.findIndex((c) => c.platoId === platoId)
       if (idx === -1) return
+      const plato = platos.find((x) => x.id === platoId)
+      const stock = plato?.stock ?? 20
+      if (cambio > 0 && carrito[idx].cantidad + cambio > stock) {
+        return mostrarAviso(`Solo quedan ${stock} de ${carrito[idx].nombre}`)
+      }
       carrito[idx].cantidad += cambio
       if (carrito[idx].cantidad <= 0) carrito.splice(idx, 1)
       actualizarBarraCarrito()
@@ -266,9 +275,14 @@
         const titulo = document.createElement('div')
         titulo.className = 'plato-title'
         titulo.textContent = p.nombre
+        const stock = p.stock ?? 20
         const tiempo = document.createElement('span')
         tiempo.className = 'prep'
-        tiempo.textContent = `~${p.tiempoPrepMin || 10} min`
+        tiempo.textContent = stock <= 0
+          ? 'Agotado'
+          : stock <= 5
+            ? `~${p.tiempoPrepMin || 10} min · Quedan ${stock}`
+            : `~${p.tiempoPrepMin || 10} min`
         cabeza.appendChild(titulo)
         cabeza.appendChild(tiempo)
 
@@ -286,8 +300,9 @@
         precio.textContent = formatoPrecio(p.precio)
         const btn = document.createElement('button')
         btn.type = 'button'
-        btn.className = 'btn btn-primary'
-        btn.textContent = '+ Agregar'
+        btn.className = stock > 0 ? 'btn btn-primary' : 'btn'
+        btn.disabled = stock <= 0
+        btn.textContent = stock > 0 ? '+ Agregar' : 'Agotado'
         btn.onclick = () => agregarPlato(p.id)
 
         pie.appendChild(precio)

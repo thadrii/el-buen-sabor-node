@@ -1,6 +1,8 @@
 const PedidoService = require('../services/pedidoService')
+const PlatoService = require('../services/platoService')
 
 const pedidoService = new PedidoService()
+const platoService = new PlatoService()
 
 exports.getAllPedidos = async (req, res) => {
   try {
@@ -40,6 +42,7 @@ exports.createPedido = async (req, res) => {
       io.emit('pedidoNuevo', pedido)
       io.emit('pedidosActualizados')
       io.emit('mesasActualizadas')
+      io.emit('cartaActualizada', await platoService.getActivos())
     }
 
     res.status(201).json({
@@ -70,6 +73,9 @@ exports.actualizarEstado = async (req, res) => {
     if (io) {
       io.emit('pedidosActualizados')
       io.emit('mesasActualizadas')
+      if (req.body.estado === 'CANCELADO') {
+        io.emit('cartaActualizada', await platoService.getActivos())
+      }
     }
 
     res.status(200).json({ message: `Pedido actualizado a ${pedido.estado}`, pedido })
@@ -87,6 +93,9 @@ exports.pagarPedido = async (req, res) => {
     if (io) {
       io.emit('pedidosActualizados')
       io.emit('mesasActualizadas')
+      if (req.body.estado === 'CANCELADO') {
+        io.emit('cartaActualizada', await platoService.getActivos())
+      }
     }
 
     res.status(200).json({

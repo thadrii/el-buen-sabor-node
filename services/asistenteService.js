@@ -248,7 +248,10 @@ class AsistenteService {
       : []
 
     if (rol === 'cliente') {
-      const platos = await Plato.find({ activo: true })
+      const platos = await Plato.find({
+        activo: true,
+        $or: [{ stock: { $gt: 0 } }, { stock: { $exists: false } }]
+      })
       const textoNorm = normalizar(texto)
       if (ACCION_CARRITO.test(textoNorm)) {
         const itemsAgregar = extraerPlatosParaCarrito(texto, platos, previos)

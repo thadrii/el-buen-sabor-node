@@ -8,6 +8,7 @@ const platoSchema = new mongoose.Schema({
   tiempoPrepMin: { type: Number, default: 10 },
   etiquetas: [String],
   imagen: { type: String, default: '' },
+  stock: { type: Number, default: 20, min: 0 },
   activo: { type: Boolean, default: true }
 }, {
   timestamps: true,

@@ -61,6 +61,10 @@ class PedidoService {
       if (!plato || !plato.activo) {
         throw new Error('Uno de los platos seleccionados no está disponible')
       }
+      const stockActual = plato.stock ?? 20
+      if (stockActual < cantidad) {
+        throw new Error(stockActual <= 0 ? `${plato.nombre} está agotado` : `Solo quedan ${stockActual} de ${plato.nombre}`)
+      }
       const subtotal = Number((plato.precio * cantidad).toFixed(2))
       total += subtotal
       tiempoEstimado = Math.max(tiempoEstimado, plato.tiempoPrepMin || 10)
@@ -72,6 +76,22 @@ class PedidoService {
         subtotal,
         notas: typeof item.notas === 'string' ? item.notas.trim().slice(0, 120) : ''
       })
+    }
+
+    for (const det of detalleItems) {
+      const doc = await Plato.findById(det.platoId)
+      if (doc.stock === undefined || doc.stock === null) {
+        await Plato.findByIdAndUpdate(det.platoId, { stock: Math.max(0, 20 - det.cantidad) })
+      } else {
+        const actualizado = await Plato.findOneAndUpdate(
+          { _id: det.platoId, stock: { $gte: det.cantidad } },
+          { $inc: { stock: -det.cantidad } },
+          { returnDocument: 'after' }
+        )
+        if (!actualizado) {
+          throw new Error(`No hay suficiente stock de ${det.nombre}`)
+        }
+      }
     }
 
     total = Number(total.toFixed(2))
@@ -169,6 +189,13 @@ class PedidoService {
     const updated = await Pedido.findByIdAndUpdate(id, patch, { returnDocument: 'after' })
 
     let mesaActualizada = null
+    if (nuevoEstado === 'CANCELADO') {
+      for (const item of pedido.items || []) {
+        if (mongoose.isValidObjectId(item.platoId)) {
+          await Plato.findByIdAndUpdate(item.platoId, { $inc: { stock: item.cantidad } })
+        }
+      }
+    }
     if (nuevoEstado === 'CANCELADO' || (nuevoEstado === 'ENTREGADO' && pedido.pagado)) {
       mesaActualizada = await mesaService.liberarMesa(pedido.mesaCodigo)
     }
