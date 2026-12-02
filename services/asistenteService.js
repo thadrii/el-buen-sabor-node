@@ -187,7 +187,7 @@ class AsistenteService {
         }
       }
     } catch (_) {
-      // Si Ollama / API externa no responde, usamos el resumen local con datos reales
+      // Si Ollama / API externa no responde
     }
 
     const mensaje = this.respuestaLocal(ctx, texto)
