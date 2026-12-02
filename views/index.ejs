@@ -48,6 +48,7 @@
       let cls = 'mesa-card'
       if (noDisponible) cls += ' inactiva'
       else if (m.estado === 'PIDIENDO_CUENTA') cls += ' cuenta'
+      else if (m.estado === 'RESERVADA') cls += ' reservada'
       else if (m.estado === 'OCUPADA') cls += ' ocupada'
       card.className = cls
 
@@ -67,7 +68,9 @@
         ? 'estado-libre'
         : (m.estado === 'PIDIENDO_CUENTA' || noDisponible)
           ? 'estado-cuenta'
-          : 'estado-ocupada'
+          : m.estado === 'RESERVADA'
+            ? 'estado-reservada'
+            : 'estado-ocupada'
       estado.className = `estado-txt ${estadoCls}`
       const punto = document.createElement('span')
       punto.className = 'punto-estado'
@@ -79,7 +82,9 @@
             ? 'No disponible'
             : m.estado === 'PIDIENDO_CUENTA'
               ? 'Cuenta'
-              : 'Ocupada'
+              : m.estado === 'RESERVADA'
+                ? `Reservada (${m.reservadaPersonas || m.capacidad} pers.)`
+                : 'Ocupada'
       ))
 
       pie.appendChild(cap)

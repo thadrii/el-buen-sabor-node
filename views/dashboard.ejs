@@ -291,6 +291,7 @@
         ;[
           ['LIBRE', 'Disponible'],
           ['OCUPADA', 'Ocupada'],
+          ['RESERVADA', 'Reservada'],
           ['NO_DISPONIBLE', 'No disponible']
         ].forEach(([val, txt]) => {
           const opt = document.createElement('option')
@@ -305,11 +306,50 @@
           sel.appendChild(optCuenta)
         }
         sel.value = m.estado
-        sel.onchange = () => actualizarMesa(m.codigo, { estado: sel.value })
+        sel.onchange = () => {
+          if (sel.value === 'RESERVADA') {
+            actualizarMesa(m.codigo, { estado: 'RESERVADA', reservadaPersonas: m.reservadaPersonas || m.capacidad })
+          } else {
+            actualizarMesa(m.codigo, { estado: sel.value })
+          }
+        }
 
         card.appendChild(head)
         card.appendChild(capRow)
         card.appendChild(sel)
+
+        if (m.estado === 'RESERVADA') {
+          const resActual = Math.min(m.capacidad, m.reservadaPersonas || m.capacidad)
+          const resRow = document.createElement('div')
+          resRow.className = 'cap-ctrl'
+          const resLbl = document.createElement('span')
+          resLbl.textContent = 'Reserva:'
+          const resBtns = document.createElement('div')
+          resBtns.className = 'cap-btns'
+
+          const btnResMenos = document.createElement('button')
+          btnResMenos.type = 'button'
+          btnResMenos.className = 'btn'
+          btnResMenos.textContent = '-'
+          btnResMenos.onclick = () => actualizarMesa(m.codigo, { reservadaPersonas: Math.max(1, resActual - 1) })
+
+          const resVal = document.createElement('strong')
+          resVal.textContent = `${resActual} pers.`
+
+          const btnResMas = document.createElement('button')
+          btnResMas.type = 'button'
+          btnResMas.className = 'btn'
+          btnResMas.textContent = '+'
+          btnResMas.onclick = () => actualizarMesa(m.codigo, { reservadaPersonas: Math.min(m.capacidad, resActual + 1) })
+
+          resBtns.appendChild(btnResMenos)
+          resBtns.appendChild(resVal)
+          resBtns.appendChild(btnResMas)
+          resRow.appendChild(resLbl)
+          resRow.appendChild(resBtns)
+          card.appendChild(resRow)
+        }
+
         listaMesas.appendChild(card)
       })
     }

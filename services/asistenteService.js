@@ -25,6 +25,74 @@ const ESTADO_TEXTO = {
   ENTREGADO: 'entregado en mesa'
 }
 
+const ACCION_CARRITO =
+  /\b(agrega(?:me|lo|la|los|las)?|agregar|anad(?:e|eme|elo|ela|elos|elas|ir)|pon(?:me)?|sum(?:a|ame|ar)|al carrito|en el carrito|a mi carrito|dame (?:\d+|un|una|uno|dos|tres|cuatro|cinco))\b/
+
+const NUMEROS_TEXTO = {
+  un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5,
+  seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10
+}
+
+const PALABRAS_ACCION = new Set([
+  'agrega', 'agregame', 'agregalo', 'agregala', 'agregalos', 'agregalas', 'agregar',
+  'anade', 'anademe', 'anadelo', 'anadela', 'anadelos', 'anadelas', 'anadir',
+  'pon', 'ponme', 'suma', 'sumame', 'sumar', 'dame', 'carrito', 'pedido',
+  'favor', 'por', 'esos', 'esas', 'eso', 'ambos', 'ambas', 'todos', 'todas',
+  'recomendaste', 'sugeriste', 'mencionaste', 'plato', 'platos', 'primero', 'segundo'
+])
+
+const raizToken = (w = '') => (w.length > 4 ? w.replace(/(es|s)$/, '') : w)
+
+function extraerPlatosParaCarrito(texto = '', platos = [], previos = []) {
+  const q = normalizar(texto)
+  const itemsPorId = new Map()
+  let conPalabras = false
+
+  for (const clausula of q.split(/(?:,|\by\b|\be\b)/)) {
+    const mNum = clausula.match(/\b(\d+)\b(?!\s*ml)/) || clausula.match(/\b(un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/)
+    const cantRaw = mNum ? (Number(mNum[1]) || NUMEROS_TEXTO[mNum[1]] || 1) : 1
+    const cantidad = Math.min(20, Math.max(1, cantRaw))
+
+    const palabras = clausula
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 2 && !IGNORAR.has(w) && !PALABRAS_ACCION.has(w) && !NUMEROS_TEXTO[w] && !/^\d+$/.test(w))
+
+    if (!palabras.length) continue
+    conPalabras = true
+
+    const mejor = platos
+      .map((p) => {
+        const nomNorm = normalizar(p.nombre)
+        const nomTokens = nomNorm.split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !IGNORAR.has(w))
+        const nomRaices = new Set(nomTokens.map(raizToken))
+        const hits = palabras.filter((w) => nomRaices.has(raizToken(w))).length
+        if (!hits) return null
+        const exactSub = clausula.includes(nomNorm) ? 10 : 0
+        return { plato: p, score: exactSub + hits * 2 + (nomTokens.length ? hits / nomTokens.length : 0) }
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score)[0]
+
+    if (mejor) {
+      const prev = itemsPorId.get(mejor.plato.id)
+      itemsPorId.set(mejor.plato.id, { plato: mejor.plato, cantidad: (prev?.cantidad || 0) + cantidad })
+    }
+  }
+
+  if (itemsPorId.size > 0 || conPalabras) {
+    return [...itemsPorId.values()]
+  }
+
+  const ultimoIA = [...previos].reverse().find((m) => m.role === 'assistant')
+  if (!ultimoIA) return []
+  const mencionados = platos.filter((p) => normalizar(ultimoIA.content).includes(normalizar(p.nombre)))
+  if (!mencionados.length) return []
+
+  if (/\bsegundo\b/.test(q) && mencionados[1]) return [{ plato: mencionados[1], cantidad: 1 }]
+  if (/\b(agregal[oa]|anadel[oa]|primero)\b/.test(q)) return [{ plato: mencionados[0], cantidad: 1 }]
+  return mencionados.slice(0, 3).map((plato) => ({ plato, cantidad: 1 }))
+}
+
 function buscarPlatosEnLista(platos, consulta = '', historial = []) {
   const texto = normalizar(consulta.trim())
   const palabras = texto.split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !IGNORAR.has(w))
@@ -181,7 +249,31 @@ class AsistenteService {
 
     if (rol === 'cliente') {
       const platos = await Plato.find({ activo: true })
-      const esConsultaPago = /\b(pagar|pago|tarjeta|yape|plin|efectivo|piso|pisos)\b/.test(normalizar(texto))
+      const textoNorm = normalizar(texto)
+      if (ACCION_CARRITO.test(textoNorm)) {
+        const itemsAgregar = extraerPlatosParaCarrito(texto, platos, previos)
+        if (itemsAgregar.length) {
+          const accionesCarrito = itemsAgregar.map(({ plato, cantidad }) => ({
+            platoId: plato.id,
+            nombre: plato.nombre,
+            precio: plato.precio,
+            cantidad
+          }))
+          const resumen = itemsAgregar
+            .map(({ plato, cantidad }) => `${cantidad}x ${plato.nombre} (S/ ${(plato.precio * cantidad).toFixed(2)})`)
+            .join(', ')
+          const mensaje = `Listo, agregué a tu carrito: ${resumen}. Puedes revisarlo abajo cuando quieras pedir.`
+          return {
+            mensaje,
+            respuesta: mensaje,
+            recomendaciones: itemsAgregar.map((x) => x.plato).slice(0, 3),
+            accionesCarrito,
+            modo: 'local'
+          }
+        }
+      }
+
+      const esConsultaPago = /\b(pagar|pago|tarjeta|yape|plin|efectivo|piso|pisos)\b/.test(textoNorm)
       const busq = esConsultaPago ? { exacta: true, platos: [] } : buscarPlatosEnLista(platos, texto, previos.map((m) => ({ texto: m.content })))
 
       const detalleRelevante = busq.platos

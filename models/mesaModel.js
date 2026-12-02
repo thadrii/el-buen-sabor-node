@@ -6,6 +6,7 @@ const mesaSchema = new mongoose.Schema({
   piso: Number,
   capacidad: Number,
   estado: { type: String, default: 'LIBRE' },
+  reservadaPersonas: { type: Number, default: null },
   pedidoActivoId: { type: String, default: null },
   llamandoMozo: { type: Boolean, default: false },
   motivoLlamado: { type: String, default: null },

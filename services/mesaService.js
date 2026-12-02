@@ -1,7 +1,7 @@
 const Mesa = require('../models/mesaModel')
 const Pedido = require('../models/pedidoModel')
 
-const ESTADOS_ADMIN = ['LIBRE', 'OCUPADA', 'NO_DISPONIBLE']
+const ESTADOS_ADMIN = ['LIBRE', 'OCUPADA', 'RESERVADA', 'NO_DISPONIBLE']
 
 class MesaService {
   async getAll() {
@@ -45,12 +45,15 @@ class MesaService {
     }
 
     const patch = {}
+    const capFinal = data.capacidad !== undefined ? Math.round(Number(data.capacidad)) : mesa.capacidad
     if (data.capacidad !== undefined) {
-      const cap = Math.round(Number(data.capacidad))
-      if (!Number.isFinite(cap) || cap < 1 || cap > 20) {
+      if (!Number.isFinite(capFinal) || capFinal < 1 || capFinal > 20) {
         throw new Error('La capacidad debe estar entre 1 y 20 personas')
       }
-      patch.capacidad = cap
+      patch.capacidad = capFinal
+      if (mesa.estado === 'RESERVADA' && mesa.reservadaPersonas && data.reservadaPersonas === undefined) {
+        patch.reservadaPersonas = Math.min(mesa.reservadaPersonas, capFinal)
+      }
     }
     if (data.piso !== undefined) {
       patch.piso = Number(data.piso) === 2 ? 2 : 1
@@ -60,13 +63,28 @@ class MesaService {
         throw new Error('Estado de mesa no válido')
       }
       patch.estado = data.estado
-      if (data.estado === 'LIBRE' || data.estado === 'NO_DISPONIBLE') {
+      if (data.estado === 'LIBRE' || data.estado === 'NO_DISPONIBLE' || data.estado === 'RESERVADA') {
         patch.llamandoMozo = false
         patch.motivoLlamado = null
       }
       if (data.estado === 'LIBRE') {
         patch.pedidoActivoId = null
       }
+      if (data.estado === 'RESERVADA') {
+        const resPers = Math.round(Number(data.reservadaPersonas ?? mesa.reservadaPersonas ?? capFinal))
+        patch.reservadaPersonas = Math.min(capFinal, Math.max(1, Number.isFinite(resPers) ? resPers : capFinal))
+      } else {
+        patch.reservadaPersonas = null
+      }
+    } else if (data.reservadaPersonas !== undefined) {
+      const resPers = Math.round(Number(data.reservadaPersonas))
+      if (!Number.isFinite(resPers) || resPers < 1 || resPers > capFinal) {
+        throw new Error(`La reserva debe ser entre 1 y ${capFinal} personas`)
+      }
+      patch.estado = 'RESERVADA'
+      patch.reservadaPersonas = resPers
+      patch.llamandoMozo = false
+      patch.motivoLlamado = null
     }
 
     return Mesa.findByIdAndUpdate(mesa.id, patch, { returnDocument: 'after' })
@@ -119,7 +137,7 @@ class MesaService {
     if (!mesa) return null
     return Mesa.findByIdAndUpdate(
       mesa.id,
-      { estado: 'LIBRE', pedidoActivoId: null, llamandoMozo: false, motivoLlamado: null },
+      { estado: 'LIBRE', reservadaPersonas: null, pedidoActivoId: null, llamandoMozo: false, motivoLlamado: null },
       { returnDocument: 'after' }
     )
   }

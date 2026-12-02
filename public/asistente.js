@@ -67,6 +67,9 @@
       })
       const data = await res.json()
       agregarMensaje('ia', data.respuesta || data.mensaje || 'No pude responder ahora.')
+      if (Array.isArray(data.accionesCarrito) && typeof window.agregarPlato === 'function') {
+        data.accionesCarrito.forEach((acc) => window.agregarPlato(acc.platoId, acc.cantidad || 1))
+      }
       mostrarSugerencias(data.recomendaciones)
     } catch (_) {
       agregarMensaje('ia', 'No se pudo conectar con el asistente.')

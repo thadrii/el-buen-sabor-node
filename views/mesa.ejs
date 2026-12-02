@@ -162,14 +162,15 @@
       mostrarPlatos()
     }
 
-    function agregarPlato(platoId) {
+    function agregarPlato(platoId, cantidad = 1) {
       const plato = platos.find((x) => x.id === platoId)
       if (!plato) return
+      const cant = Math.max(1, Math.round(Number(cantidad) || 1))
       const existente = carrito.find((c) => c.platoId === platoId)
-      if (existente) existente.cantidad += 1
-      else carrito.push({ platoId: plato.id, nombre: plato.nombre, precio: plato.precio, cantidad: 1 })
+      if (existente) existente.cantidad += cant
+      else carrito.push({ platoId: plato.id, nombre: plato.nombre, precio: plato.precio, cantidad: cant })
       actualizarBarraCarrito()
-      mostrarAviso(`Agregado: ${plato.nombre}`)
+      mostrarAviso(`Agregado: ${cant > 1 ? `${cant}x ` : ''}${plato.nombre}`)
     }
 
     function cambiarCantidad(platoId, cambio) {

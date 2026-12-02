@@ -265,6 +265,7 @@ body.has-cart { padding-bottom: 92px; }
 }
 
 .mesa-card.ocupada { border-left-color: var(--warn); background: var(--warn-bg); }
+.mesa-card.reservada { border-left-color: #2b5b84; background: #eaf2fa; }
 .mesa-card.cuenta { border-left-color: var(--danger); background: var(--danger-bg); }
 
 .mesa-card:hover {
@@ -338,6 +339,7 @@ body.has-cart { padding-bottom: 92px; }
 .estado-txt { font-size: 12px; font-weight: 700; }
 .estado-libre { color: var(--ok); }
 .estado-ocupada { color: var(--warn); }
+.estado-reservada { color: #2b5b84; }
 .estado-cuenta { color: var(--danger); }
 
 .alert-err {
