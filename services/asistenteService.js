@@ -113,8 +113,8 @@ class AsistenteService {
     }
 
     const platos = await Plato.find({ activo: true })
-    const carta = platos.map((p) => `${p.nombre} (${p.categoria}, S/ ${p.precio}, ~${p.tiempoPrepMin} min): ${p.descripcion}`).join(' | ')
-    return { rol: 'cliente', platos, resumen: `Carta disponible: ${carta}`, recomendaciones: [] }
+    const carta = platos.map((p) => `- ${p.nombre} (${p.categoria}, S/ ${p.precio}, ~${p.tiempoPrepMin} min): ${p.descripcion}`).join('\n')
+    return { rol: 'cliente', platos, resumen: `Carta real disponible:\n${carta}`, recomendaciones: [] }
   }
 
   async consultarIA(systemPrompt, historial = [], consulta = '') {
@@ -133,6 +133,7 @@ class AsistenteService {
       headers,
       body: JSON.stringify({
         model: ai.model,
+        temperature: 0,
         messages: [
           { role: 'system', content: systemPrompt },
           ...previos,
@@ -188,17 +189,25 @@ class AsistenteService {
     }
 
     const rolInfo = {
-      cliente: 'Asistente de mesa de El Buen Sabor. Recomienda platos reales de la carta.',
+      cliente: `Asistente de mesa de El Buen Sabor. Sugiere 2 o 3 platos EXACTOS de la carta real (por ejemplo: ${ctx.recomendaciones.map((p) => p.nombre).join(', ')}). PROHIBIDO inventar platos que no estén en la lista.`,
       mozo: `Asistente del mozo ${nombre}. Informa pedidos listos, en cocina y alertas.`,
       cocinero: `Asistente de cocina para ${nombre}. Informa comandas pendientes y notas.`,
       admin: `Asistente del administrador ${nombre}. Resume ventas, pedidos, mesas y reseñas.`
     }[ctx.rol]
 
-    const systemPrompt = `${rolInfo}\nReglas: Responde breve en español solo sobre el restaurante El Buen Sabor usando los datos reales. Si preguntan algo ajeno al restaurante (chistes, código, clima, política, etc.), indica en una línea que solo atiendes consultas del restaurante.\nDatos: ${ctx.resumen}`
+    const systemPrompt = `${rolInfo}\nReglas: Responde breve en español solo sobre el restaurante El Buen Sabor usando ÚNICAMENTE los datos reales de abajo. No inventes platos ni ingredientes. Si preguntan algo ajeno al restaurante (chistes, código, clima, política, etc.), indica en una línea que solo atiendes consultas del restaurante.\n${ctx.resumen}`
 
     try {
       const respuestaIA = await this.consultarIA(systemPrompt, historial, texto)
       if (respuestaIA) {
+        if (ctx.rol === 'cliente') {
+          const mencionados = ctx.platos.filter((p) => normalizar(respuestaIA).includes(normalizar(p.nombre)))
+          if (!mencionados.length) {
+            const mensaje = this.respuestaLocal(ctx, texto)
+            return { mensaje, respuesta: mensaje, recomendaciones: ctx.recomendaciones, modo: 'local' }
+          }
+          ctx.recomendaciones = mencionados.slice(0, 3)
+        }
         return { mensaje: respuestaIA, respuesta: respuestaIA, recomendaciones: ctx.recomendaciones, modo: 'ia' }
       }
     } catch (_) {}

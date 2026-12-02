@@ -647,7 +647,7 @@ th { color: var(--text-muted); font-size: 12px; }
 
 /* Chat del asistente */
 .chat-box {
-  height: 260px;
+  height: 220px;
   overflow-y: auto;
   padding: 12px;
   background: var(--surface-2);
