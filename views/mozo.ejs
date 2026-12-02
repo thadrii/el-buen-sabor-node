@@ -14,8 +14,6 @@
         <div id="nombreUsuario" class="subtitulo-barra"></div>
       </div>
       <div class="nav">
-        <a href="/cocina" class="btn" id="enlaceCocina" style="display:none">Cocina</a>
-        <a href="/dashboard" class="btn" id="enlacePanel" style="display:none">Panel</a>
         <button type="button" class="btn" onclick="cerrarSesion()">Salir</button>
       </div>
     </div>
@@ -66,10 +64,6 @@
     }
 
     document.getElementById('nombreUsuario').textContent = `${usuario.nombre} (${usuario.rol})`
-    if (usuario.rol === 'admin') {
-      document.getElementById('enlaceCocina').style.display = 'inline-flex'
-      document.getElementById('enlacePanel').style.display = 'inline-flex'
-    }
 
     function cerrarSesion() {
       localStorage.removeItem('token')

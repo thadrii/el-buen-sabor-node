@@ -5,7 +5,24 @@ const ESTADOS_ADMIN = ['LIBRE', 'OCUPADA', 'RESERVADA', 'NO_DISPONIBLE']
 
 class MesaService {
   async getAll() {
-    return Mesa.find({}).sort({ numero: 1 })
+    const mesas = await Mesa.find({}).sort({ numero: 1 })
+    const ids = mesas.map((m) => m.pedidoActivoId).filter(Boolean)
+    if (!ids.length) return mesas
+    const pedidos = await Pedido.find({ _id: { $in: ids } })
+    const porId = new Map(pedidos.map((p) => [p.id, p]))
+    const ahora = Date.now()
+    return mesas.map((m) => {
+      const obj = m.toObject()
+      const ped = m.pedidoActivoId ? porId.get(String(m.pedidoActivoId)) : null
+      if (ped) {
+        obj.pedidoResumen = {
+          total: ped.total,
+          minutos: Math.max(0, Math.floor((ahora - new Date(ped.createdAt).getTime()) / 60000)),
+          pagado: Boolean(ped.pagado)
+        }
+      }
+      return obj
+    })
   }
 
   async getByCodigo(codigo) {

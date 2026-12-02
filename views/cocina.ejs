@@ -17,8 +17,6 @@
       </div>
       <div class="nav">
         <span id="reloj" style="font-size:13px;font-weight:700;color:var(--text-high)"></span>
-        <a href="/mozo" class="btn" id="enlaceMozo" style="display:none">Mozo</a>
-        <a href="/dashboard" class="btn" id="enlacePanel" style="display:none">Panel</a>
         <button type="button" class="btn" onclick="cerrarSesion()">Salir</button>
       </div>
     </div>
@@ -45,10 +43,6 @@
     }
 
     document.getElementById('nombreUsuario').textContent = `${usuario.nombre}`
-    if (usuario.rol === 'admin') {
-      document.getElementById('enlaceMozo').style.display = 'inline-flex'
-      document.getElementById('enlacePanel').style.display = 'inline-flex'
-    }
 
     let pedidos = []
 

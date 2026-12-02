@@ -286,6 +286,229 @@ body.has-cart { padding-bottom: 92px; }
   box-shadow: none;
 }
 
+/* Plano interactivo del salón de mesas */
+.leyenda-salon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.leyenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.salon-mapa {
+  background-color: #faf7f2;
+  background-image: radial-gradient(#d8d0c3 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px 26px;
+  margin-top: 14px;
+}
+
+.salon-zonas {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.zona-etiqueta {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-high);
+}
+
+.zonas-fijas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.zona-fija {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.zona-fija.barra {
+  background: #8d4318;
+  border-color: #6d3210;
+  color: #fff;
+}
+
+.zona-fija.cocina {
+  background: #ece7df;
+  color: var(--text-high);
+}
+
+.plano-mesas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 24px 18px;
+  justify-items: center;
+  align-items: center;
+}
+
+.mesa-puesto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text-high);
+  padding: 6px;
+  border-radius: 14px;
+  transition: transform 0.16s ease;
+}
+
+.mesa-puesto:hover {
+  transform: translateY(-3px);
+}
+
+.mesa-puesto.inactiva {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.mesa-puesto.inactiva:hover {
+  transform: none;
+}
+
+.mesa-dibujo {
+  display: grid;
+  grid-template-areas:
+    ". top ."
+    "left body right"
+    ". bottom .";
+  align-items: center;
+  justify-items: center;
+  gap: 6px;
+}
+
+.sillas-top { grid-area: top; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.sillas-bottom { grid-area: bottom; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.sillas-left { grid-area: left; display: flex; flex-direction: column; gap: 8px; }
+.sillas-right { grid-area: right; display: flex; flex-direction: column; gap: 8px; }
+
+.silla {
+  display: block;
+  border-radius: 5px;
+  border: 1px solid rgba(31, 26, 22, 0.16);
+  background: #c7bfb3;
+}
+
+.sillas-top .silla,
+.sillas-bottom .silla {
+  width: 24px;
+  height: 10px;
+}
+
+.sillas-left .silla,
+.sillas-right .silla {
+  width: 10px;
+  height: 24px;
+}
+
+.mesa-superficie {
+  grid-area: body;
+  width: 108px;
+  height: 100px;
+  border-radius: 18px;
+  border: 2px solid var(--ok);
+  background: #eff9f3;
+  box-shadow: 0 3px 10px rgba(31, 26, 22, 0.07);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px;
+  gap: 2px;
+  transition: box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.mesa-superficie.redonda {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+}
+
+.mesa-superficie.ancha {
+  width: 152px;
+  height: 96px;
+  border-radius: 16px;
+}
+
+.mesa-puesto:hover .mesa-superficie {
+  box-shadow: 0 8px 18px rgba(31, 26, 22, 0.12);
+}
+
+.mesa-superficie .mesa-code {
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.mesa-dato {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.mesa-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mesa-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+/* Estados visuales del plano */
+.mesa-puesto.libre .mesa-superficie { border-color: #20794d; background: #eff9f3; }
+.mesa-puesto.libre .silla { background: #a8d9bf; border-color: #5ca981; }
+.mesa-puesto.libre .mesa-pill { background: #e4f3eb; color: #1e6b45; border-color: #b7dfc8; }
+
+.mesa-puesto.ocupada .mesa-superficie { border-color: #2958b8; background: #edf3fd; }
+.mesa-puesto.ocupada .silla { background: #a4bef0; border-color: #5f86d4; }
+.mesa-puesto.ocupada .mesa-pill { background: #e8effd; color: #224b9e; border-color: #bfd1f5; }
+
+.mesa-puesto.reservada .mesa-superficie { border-color: #b7690b; background: #fdf3df; }
+.mesa-puesto.reservada .silla { background: #ecc684; border-color: #c58429; }
+.mesa-puesto.reservada .mesa-pill { background: #fdf2dc; color: #9c5605; border-color: #ebd09e; }
+
+.mesa-puesto.cuenta .mesa-superficie { border-color: #7039c2; background: #f3ecfc; }
+.mesa-puesto.cuenta .silla { background: #cbb2f1; border-color: #8f62d4; }
+.mesa-puesto.cuenta .mesa-pill { background: #f2ebfc; color: #612eb0; border-color: #d6c0f5; }
+
+.mesa-puesto.inactiva .mesa-superficie { border-color: #b7afa4; background: #efebe4; box-shadow: none; }
+.mesa-puesto.inactiva .silla { background: #dad4ca; border-color: #b9b1a5; }
+.mesa-puesto.inactiva .mesa-pill { background: #ece8e0; color: var(--text-muted); border-color: var(--border); }
+
 .mesa-pie {
   display: flex;
   align-items: center;

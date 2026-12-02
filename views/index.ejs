@@ -8,7 +8,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar-inner angosto">
+    <div class="topbar-inner">
       <div class="marca">
         <h1>Sabores Milenarios</h1>
         <p>Carta digital y pedidos en tiempo real</p>
@@ -19,7 +19,7 @@
     </div>
   </header>
 
-  <div class="wrap">
+  <div class="wrap-amplio">
     <% if (typeof errorMesa !== 'undefined' && errorMesa) { %>
       <div class="alert-err"><%= errorMesa %></div>
     <% } %>
@@ -27,99 +27,219 @@
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h3>Mesas del salón</h3>
-          <span class="muted">Elige tu mesa para abrir la carta y pedir</span>
+          <h3>Salón de mesas</h3>
+          <span class="muted">Elige una mesa para abrir la carta y pedir</span>
         </div>
-        <span id="resumenMesas" class="muted"></span>
+        <div id="resumenMesas" class="leyenda-salon"></div>
       </div>
+      <div id="tabsPisos" class="cats" style="margin-bottom:4px"></div>
       <div id="mesasContenedor">
-        <div class="muted">Cargando mesas...</div>
+        <div class="muted">Cargando plano del salón...</div>
       </div>
     </section>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
-    function crearTarjetaMesa(m) {
-      const noDisponible = m.estado === 'NO_DISPONIBLE'
-      const card = document.createElement(noDisponible ? 'div' : 'a')
-      if (!noDisponible) card.href = `/mesa/${encodeURIComponent(m.codigo)}`
+    let pisoActivo = 'Todos'
+    let mesasLista = []
 
-      let cls = 'mesa-card'
-      if (noDisponible) cls += ' inactiva'
-      else if (m.estado === 'PIDIENDO_CUENTA') cls += ' cuenta'
-      else if (m.estado === 'RESERVADA') cls += ' reservada'
-      else if (m.estado === 'OCUPADA') cls += ' ocupada'
-      card.className = cls
+    function distribuirSillas(cap) {
+      const n = Math.max(1, Number(cap) || 4)
+      if (n === 1) return { top: 1, bottom: 0, left: 0, right: 0 }
+      if (n === 2) return { top: 0, bottom: 0, left: 1, right: 1 }
+      if (n === 3) return { top: 1, bottom: 0, left: 1, right: 1 }
+      if (n === 4) return { top: 1, bottom: 1, left: 1, right: 1 }
+      const resto = n - 2
+      return {
+        top: Math.ceil(resto / 2),
+        bottom: Math.floor(resto / 2),
+        left: 1,
+        right: 1
+      }
+    }
+
+    function crearGrupoSillas(clase, cantidad) {
+      const cont = document.createElement('div')
+      cont.className = clase
+      for (let i = 0; i < cantidad; i++) {
+        const silla = document.createElement('span')
+        silla.className = 'silla'
+        cont.appendChild(silla)
+      }
+      return cont
+    }
+
+    function obtenerMetaEstado(m) {
+      if (m.estado === 'NO_DISPONIBLE') return { cls: 'inactiva', texto: 'No disponible' }
+      if (m.estado === 'PIDIENDO_CUENTA') return { cls: 'cuenta', texto: 'Por cobrar' }
+      if (m.estado === 'RESERVADA') {
+        const resPers = m.reservadaPersonas || m.capacidad
+        return { cls: 'reservada', texto: `Reservada (${resPers}p)` }
+      }
+      if (m.estado === 'OCUPADA') return { cls: 'ocupada', texto: `Ocupada · ${m.capacidad}p` }
+      return { cls: 'libre', texto: 'Disponible' }
+    }
+
+    function crearMesaPlano(m) {
+      const meta = obtenerMetaEstado(m)
+      const bloqueada = m.estado === 'NO_DISPONIBLE'
+      const puesto = document.createElement(bloqueada ? 'div' : 'a')
+      if (!bloqueada) puesto.href = `/mesa/${encodeURIComponent(m.codigo)}`
+      puesto.className = `mesa-puesto ${meta.cls}`
+
+      const dibujo = document.createElement('div')
+      dibujo.className = 'mesa-dibujo'
+
+      const sillas = distribuirSillas(m.capacidad)
+      dibujo.appendChild(crearGrupoSillas('sillas-top', sillas.top))
+      dibujo.appendChild(crearGrupoSillas('sillas-left', sillas.left))
+
+      const superficie = document.createElement('div')
+      const forma = (m.capacidad || 4) >= 5 ? 'ancha' : (m.numero % 2 === 1 ? 'redonda' : 'cuadrada')
+      superficie.className = `mesa-superficie ${forma}`
 
       const code = document.createElement('span')
       code.className = 'mesa-code'
       code.textContent = m.codigo
+      superficie.appendChild(code)
 
-      const pie = document.createElement('div')
-      pie.className = 'mesa-pie'
+      const dato = document.createElement('span')
+      dato.className = 'mesa-dato'
+      if ((m.estado === 'OCUPADA' || m.estado === 'PIDIENDO_CUENTA') && m.pedidoResumen) {
+        dato.textContent = `S/ ${Number(m.pedidoResumen.total || 0).toFixed(2)}`
+      } else if (m.estado === 'RESERVADA') {
+        dato.textContent = `${m.reservadaPersonas || m.capacidad}/${m.capacidad} pers.`
+      } else {
+        dato.textContent = `${m.capacidad} pers.`
+      }
+      superficie.appendChild(dato)
 
-      const cap = document.createElement('span')
-      cap.className = 'mesa-meta'
-      cap.textContent = `${m.capacidad} personas`
+      if (m.pedidoResumen || m.llamandoMozo) {
+        const sub = document.createElement('span')
+        sub.className = 'mesa-sub'
+        if (m.llamandoMozo) {
+          sub.textContent = m.estado === 'PIDIENDO_CUENTA' ? 'Cuenta solicitada' : 'Llamando mozo'
+        } else {
+          sub.textContent = `${m.pedidoResumen.minutos} min`
+        }
+        superficie.appendChild(sub)
+      }
 
-      const estado = document.createElement('span')
-      const estadoCls = m.estado === 'LIBRE'
-        ? 'estado-libre'
-        : (m.estado === 'PIDIENDO_CUENTA' || noDisponible)
-          ? 'estado-cuenta'
-          : m.estado === 'RESERVADA'
-            ? 'estado-reservada'
-            : 'estado-ocupada'
-      estado.className = `estado-txt ${estadoCls}`
+      dibujo.appendChild(superficie)
+      dibujo.appendChild(crearGrupoSillas('sillas-right', sillas.right))
+      dibujo.appendChild(crearGrupoSillas('sillas-bottom', sillas.bottom))
+
+      const pill = document.createElement('span')
+      pill.className = 'mesa-pill'
       const punto = document.createElement('span')
       punto.className = 'punto-estado'
-      estado.appendChild(punto)
-      estado.appendChild(document.createTextNode(
-        m.estado === 'LIBRE'
-          ? 'Disponible'
-          : noDisponible
-            ? 'No disponible'
-            : m.estado === 'PIDIENDO_CUENTA'
-              ? 'Cuenta'
-              : m.estado === 'RESERVADA'
-                ? `Reservada (${m.reservadaPersonas || m.capacidad} pers.)`
-                : 'Ocupada'
-      ))
+      pill.appendChild(punto)
+      pill.appendChild(document.createTextNode(meta.texto))
 
-      pie.appendChild(cap)
-      pie.appendChild(estado)
-      card.appendChild(code)
-      card.appendChild(pie)
-      return card
+      puesto.appendChild(dibujo)
+      puesto.appendChild(pill)
+      return puesto
+    }
+
+    function renderizarLeyenda(mesas) {
+      const libres = mesas.filter((m) => m.estado === 'LIBRE').length
+      const ocupadas = mesas.filter((m) => m.estado === 'OCUPADA').length
+      const reservadas = mesas.filter((m) => m.estado === 'RESERVADA').length
+      const cuenta = mesas.filter((m) => m.estado === 'PIDIENDO_CUENTA').length
+
+      const items = [
+        ['#1e6b45', `${libres} disponibles`],
+        ['#2958b8', `${ocupadas} ocupadas`],
+        ['#b7690b', `${reservadas} reservadas`],
+        ['#7039c2', `${cuenta} por cobrar`]
+      ]
+
+      const box = document.getElementById('resumenMesas')
+      box.innerHTML = ''
+      items.forEach(([color, texto]) => {
+        const it = document.createElement('span')
+        it.className = 'leyenda-item'
+        const dot = document.createElement('span')
+        dot.className = 'punto-estado'
+        dot.style.background = color
+        it.appendChild(dot)
+        it.appendChild(document.createTextNode(texto))
+        box.appendChild(it)
+      })
+    }
+
+    function renderizarTabsPisos(pisos) {
+      const box = document.getElementById('tabsPisos')
+      box.innerHTML = ''
+      const opciones = ['Todos', ...pisos.map((p) => `Piso ${p}`)]
+      if (!opciones.includes(pisoActivo)) pisoActivo = 'Todos'
+
+      opciones.forEach((op) => {
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.className = `cat-btn${pisoActivo === op ? ' active' : ''}`
+        btn.textContent = op
+        btn.onclick = () => {
+          pisoActivo = op
+          renderizarSalon()
+        }
+        box.appendChild(btn)
+      })
+    }
+
+    function renderizarSalon() {
+      const cont = document.getElementById('mesasContenedor')
+      cont.innerHTML = ''
+      const pisos = [...new Set(mesasLista.map((m) => m.piso || 1))].sort((a, b) => a - b)
+      renderizarTabsPisos(pisos)
+
+      const pisosVisibles = pisoActivo === 'Todos'
+        ? pisos
+        : pisos.filter((p) => `Piso ${p}` === pisoActivo)
+
+      pisosVisibles.forEach((piso) => {
+        const mapa = document.createElement('div')
+        mapa.className = 'salon-mapa'
+
+        const zonas = document.createElement('div')
+        zonas.className = 'salon-zonas'
+        const titulo = document.createElement('span')
+        titulo.className = 'zona-etiqueta'
+        titulo.textContent = piso === 1 ? 'Piso 1 · Salón Principal' : `Piso ${piso} · Salón Superior`
+        zonas.appendChild(titulo)
+
+        const fijas = document.createElement('div')
+        fijas.className = 'zonas-fijas'
+        const marcas = piso === 1
+          ? [['Barra', 'barra'], ['Cocina', 'cocina'], ['Entrada', '']]
+          : [['Escaleras', ''], ['Terraza', '']]
+        marcas.forEach(([txt, extra]) => {
+          const z = document.createElement('span')
+          z.className = `zona-fija ${extra}`.trim()
+          z.textContent = txt
+          fijas.appendChild(z)
+        })
+        zonas.appendChild(fijas)
+
+        const plano = document.createElement('div')
+        plano.className = 'plano-mesas'
+        mesasLista.filter((m) => (m.piso || 1) === piso).forEach((m) => {
+          plano.appendChild(crearMesaPlano(m))
+        })
+
+        mapa.appendChild(zonas)
+        mapa.appendChild(plano)
+        cont.appendChild(mapa)
+      })
     }
 
     async function cargarMesas() {
       try {
         const res = await fetch('/api/mesas')
-        const mesas = await res.json()
-        const libres = mesas.filter((m) => m.estado === 'LIBRE').length
-        document.getElementById('resumenMesas').textContent = `${libres} de ${mesas.length} disponibles`
-
-        const cont = document.getElementById('mesasContenedor')
-        cont.innerHTML = ''
-        const pisos = [...new Set(mesas.map((m) => m.piso || 1))].sort((a, b) => a - b)
-
-        pisos.forEach((piso) => {
-          const grupo = document.createElement('div')
-          grupo.className = 'piso-grupo'
-          const titulo = document.createElement('h4')
-          titulo.className = 'piso-titulo'
-          titulo.textContent = `Piso ${piso}`
-          const grid = document.createElement('div')
-          grid.className = 'mesas-grid'
-          mesas.filter((m) => (m.piso || 1) === piso).forEach((m) => {
-            grid.appendChild(crearTarjetaMesa(m))
-          })
-          grupo.appendChild(titulo)
-          grupo.appendChild(grid)
-          cont.appendChild(grupo)
-        })
+        mesasLista = await res.json()
+        renderizarLeyenda(mesasLista)
+        renderizarSalon()
       } catch (err) {
         document.getElementById('mesasContenedor').textContent = 'No se pudieron cargar las mesas.'
       }
