@@ -56,7 +56,9 @@
         </div>
 
         <div id="datosYape" class="qr-caja">
-          <div id="qrYapeSvg" class="qr-svg"></div>
+          <div id="qrYapeSvg" class="qr-svg">
+            <img src="/img/qr-yape.png" alt="Código QR Yape / Plin" width="120" height="120" style="display:block;image-rendering:pixelated">
+          </div>
           <div>
             <strong style="display:block;color:var(--text-high);margin-bottom:4px">Pago con Yape o Plin</strong>
             <div class="muted" id="yapeMontoTxt">Total a pagar: S/ 0.00</div>
@@ -417,25 +419,7 @@
       mostrarAviso('Pedido enviado directo a cocina')
     }
 
-    function dibujarQrAleatorio() {
-      const n = 21
-      const esPatron = (r, c) =>
-        (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7)
-      let rects = ''
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-          let on = false
-          if (esPatron(r, c)) {
-            const rr = r >= n - 7 ? r - (n - 7) : r
-            const cc = c >= n - 7 ? c - (n - 7) : c
-            on = rr === 0 || rr === 6 || cc === 0 || cc === 6 || (rr >= 2 && rr <= 4 && cc >= 2 && cc <= 4)
-          } else {
-            on = Math.random() > 0.48
-          }
-          if (on) rects += `<rect x="${c * 5}" y="${r * 5}" width="5" height="5" fill="#1f1a16"/>`
-        }
-      }
-      document.getElementById('qrYapeSvg').innerHTML = `<svg width="105" height="105" viewBox="0 0 105 105">${rects}</svg>`
+    function actualizarRefYape() {
       document.getElementById('yapeRefTxt').textContent = `Código: YP-${Math.floor(100000 + Math.random() * 900000)}`
     }
 
@@ -447,7 +431,7 @@
       const yapeBox = document.getElementById('datosYape')
       if (metodo === 'Yape / Plin') {
         yapeBox.style.display = 'flex'
-        dibujarQrAleatorio()
+        actualizarRefYape()
       } else {
         yapeBox.style.display = 'none'
       }
