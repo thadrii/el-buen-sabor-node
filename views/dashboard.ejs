@@ -23,9 +23,6 @@
 
   <div class="wrap-amplio">
     <section class="resumen-tira" id="listaResumen"></section>
-
-    <div class="con-asistente">
-      <div class="col-principal">
         <div class="tabs">
           <button type="button" class="tab-btn active" onclick="cambiarPestana('pedidos', this)">Pedidos</button>
           <button type="button" class="tab-btn" onclick="cambiarPestana('carta', this)">Gestionar carta</button>
@@ -92,12 +89,8 @@
             <button type="submit" class="btn btn-primary">Agregar mesa</button>
           </form>
           <div id="msgMesa" class="msg" style="margin-bottom:14px"></div>
-          <div id="listaMesas" class="mesas-grid" style="grid-template-columns:repeat(auto-fill, minmax(220px, 1fr))"></div>
-        </section>
-      </div>
-
-      <%- include('partials/asistente', { tituloAsistente: 'Asistente administrativo', placeholderAsistente: 'Ej: ¿Cómo van las ventas y pedidos hoy?', rolAsistente: 'admin' }) %>
-    </div>
+      <div id="listaMesas" class="mesas-grid" style="grid-template-columns:repeat(auto-fill, minmax(220px, 1fr))"></div>
+    </section>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
