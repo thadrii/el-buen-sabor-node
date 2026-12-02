@@ -29,10 +29,10 @@
         <button type="button" id="btnCancelarPedido" class="btn" style="display:none;color:var(--danger);border-color:#f4c7c3" onclick="cancelarPedidoCliente()">Cancelar pedido</button>
       </div>
       <div class="pasos-pedido" id="pasosPedido">
-        <div class="paso" data-paso="CREADO">1. Enviado a cocina</div>
-        <div class="paso" data-paso="EN_COCINA">2. En preparación</div>
-        <div class="paso" data-paso="LISTO">3. Listo para llevar</div>
-        <div class="paso" data-paso="ENTREGADO">4. En tu mesa</div>
+        <div class="paso" data-paso="CREADO"><span class="paso-num">1</span><span>Enviado a cocina</span></div>
+        <div class="paso" data-paso="EN_COCINA"><span class="paso-num">2</span><span>En preparación</span></div>
+        <div class="paso" data-paso="LISTO"><span class="paso-num">3</span><span>Listo para llevar</span></div>
+        <div class="paso" data-paso="ENTREGADO"><span class="paso-num">4</span><span>En tu mesa</span></div>
       </div>
       <div id="listaItemsPedido"></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
@@ -43,32 +43,52 @@
       <div id="avisoPagoAprobado" class="boleta-banner" style="display:none"></div>
 
       <div id="cajaPago" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)">
-        <div style="font-size:13px;font-weight:700;margin-bottom:6px">Pagar desde tu mesa</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px">Elige cómo pagar</div>
         <div class="pay-methods">
-          <button type="button" class="pay-opt selected" onclick="elegirMetodo(this, 'Tarjeta')">Tarjeta</button>
-          <button type="button" class="pay-opt" onclick="elegirMetodo(this, 'Yape / Plin')">Yape / Plin</button>
-          <button type="button" class="pay-opt" onclick="elegirMetodo(this, 'Efectivo')">Efectivo</button>
+          <button type="button" class="pay-opt selected" onclick="elegirMetodo(this, 'Tarjeta')">
+            <strong>Tarjeta</strong>
+            <span>Débito o crédito</span>
+          </button>
+          <button type="button" class="pay-opt" onclick="elegirMetodo(this, 'Yape / Plin')">
+            <strong>Yape / Plin</strong>
+            <span>Escanea el QR</span>
+          </button>
+          <button type="button" class="pay-opt" onclick="elegirMetodo(this, 'Efectivo')">
+            <strong>Efectivo</strong>
+            <span>Paga al recibir</span>
+          </button>
         </div>
 
-        <div id="datosTarjeta" class="form-row" style="margin-bottom:12px">
-          <input id="tarjetaNumero" type="text" maxlength="19" placeholder="Número de tarjeta">
-          <input id="tarjetaTitular" type="text" placeholder="Titular de la tarjeta">
-          <input id="tarjetaExp" type="text" maxlength="5" placeholder="MM/AA">
-          <input id="tarjetaCvv" type="password" maxlength="4" placeholder="CVV">
-        </div>
-
-        <div id="datosYape" class="qr-caja">
-          <div id="qrYapeSvg" class="qr-svg">
-            <img src="/img/qr-yape.png" alt="Código QR Yape / Plin" width="120" height="120" style="display:block;image-rendering:pixelated">
+        <div class="pago-detalle">
+          <div id="datosTarjeta" class="form-row" style="margin-bottom:0">
+            <input id="tarjetaNumero" type="text" maxlength="19" placeholder="Número de tarjeta">
+            <input id="tarjetaTitular" type="text" placeholder="Titular de la tarjeta">
+            <input id="tarjetaExp" type="text" maxlength="5" placeholder="MM/AA">
+            <input id="tarjetaCvv" type="password" maxlength="4" placeholder="CVV">
           </div>
+
+          <div id="datosYape" class="qr-caja">
+            <div id="qrYapeSvg" class="qr-svg">
+              <img src="/img/qr-yape.png" alt="Código QR Yape / Plin" width="120" height="120" style="display:block;image-rendering:pixelated">
+            </div>
+            <div>
+              <strong style="display:block;color:var(--text-high);margin-bottom:4px">Pago con Yape o Plin</strong>
+              <div class="muted" id="yapeMontoTxt">Total a pagar: S/ 0.00</div>
+            </div>
+          </div>
+
+          <div id="datosEfectivo" style="display:none">
+            <strong style="display:block;color:var(--text-high);margin-bottom:4px">Pago en efectivo en mesa</strong>
+            <div class="muted" id="efectivoMontoTxt">Prepara S/ 0.00 al recibir tu pedido.</div>
+          </div>
+        </div>
+
+        <div class="pago-pie">
           <div>
-            <strong style="display:block;color:var(--text-high);margin-bottom:4px">Pago con Yape o Plin</strong>
-            <div class="muted" id="yapeMontoTxt">Total a pagar: S/ 0.00</div>
+            <div class="muted" style="font-size:12px">Total a cobrar</div>
+            <strong id="totalPagarResumen" style="font-size:17px">S/ 0.00</strong>
           </div>
-        </div>
-
-        <div>
-          <button type="button" class="btn btn-ok" style="width:100%" onclick="pagarAhora()">Pagar ahora</button>
+          <button type="button" class="btn btn-ok" style="min-width:190px;padding:11px 20px" onclick="pagarAhora()">Confirmar pago</button>
         </div>
       </div>
     </div>
@@ -88,12 +108,9 @@
       <button type="button" class="btn btn-primary" style="margin-top:10px" onclick="enviarResena()">Publicar reseña</button>
     </div>
 
-    <div class="cats" id="barraCategorias">
-      <button type="button" class="cat-btn active" onclick="filtrarCategoria('Todos', this)">Todos</button>
-      <button type="button" class="cat-btn" onclick="filtrarCategoria('Entradas', this)">Entradas</button>
-      <button type="button" class="cat-btn" onclick="filtrarCategoria('Platos', this)">Platos</button>
-      <button type="button" class="cat-btn" onclick="filtrarCategoria('Bebidas', this)">Bebidas</button>
-      <button type="button" class="cat-btn" onclick="filtrarCategoria('Postres', this)">Postres</button>
+    <div class="menu-toolbar">
+      <div class="cats-rail" id="barraCategorias"></div>
+      <input id="buscarCartaMesa" class="menu-search" type="search" placeholder="Buscar plato..." oninput="mostrarPlatos()">
     </div>
 
       <div class="menu-grid" id="listaPlatos"></div>
@@ -160,11 +177,29 @@
     function cerrarModal(id) { document.getElementById(id).classList.remove('open') }
     function abrirCarrito() { mostrarCarrito(); abrirModal('modalCarrito') }
 
-    function filtrarCategoria(categoria, btn) {
+    function filtrarCategoria(categoria) {
       categoriaActual = categoria
-      document.querySelectorAll('.cat-btn').forEach((b) => b.classList.remove('active'))
-      btn.classList.add('active')
+      renderizarCategorias()
       mostrarPlatos()
+    }
+
+    function renderizarCategorias() {
+      const box = document.getElementById('barraCategorias')
+      const cats = ['Todos', 'Entradas', 'Platos', 'Bebidas', 'Postres']
+      box.innerHTML = ''
+      cats.forEach((c) => {
+        const totalCat = c === 'Todos' ? platos.length : platos.filter((p) => p.categoria === c).length
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.className = `cat-btn${categoriaActual === c ? ' active' : ''}`
+        btn.textContent = c
+        const badge = document.createElement('span')
+        badge.className = 'cat-count'
+        badge.textContent = totalCat
+        btn.appendChild(badge)
+        btn.onclick = () => filtrarCategoria(c)
+        box.appendChild(btn)
+      })
     }
 
     function agregarPlato(platoId, cantidad = 1) {
@@ -179,6 +214,7 @@
       if (existente) existente.cantidad += cant
       else carrito.push({ platoId: plato.id, nombre: plato.nombre, precio: plato.precio, cantidad: cant })
       actualizarBarraCarrito()
+      mostrarPlatos()
       mostrarAviso(`Agregado: ${cant > 1 ? `${cant}x ` : ''}${plato.nombre}`)
     }
 
@@ -194,6 +230,7 @@
       if (carrito[idx].cantidad <= 0) carrito.splice(idx, 1)
       actualizarBarraCarrito()
       mostrarCarrito()
+      mostrarPlatos()
     }
 
     function actualizarBarraCarrito() {
@@ -258,16 +295,27 @@
 
     function mostrarPlatos() {
       const lista = document.getElementById('listaPlatos')
+      const busq = (document.getElementById('buscarCartaMesa')?.value || '')
+        .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
       lista.innerHTML = ''
-      const visibles = categoriaActual === 'Todos'
-        ? platos
-        : platos.filter((p) => p.categoria === categoriaActual)
+      const visibles = platos.filter((p) => {
+        if (categoriaActual !== 'Todos' && p.categoria !== categoriaActual) return false
+        if (busq) {
+          const base = `${p.nombre} ${p.descripcion || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          if (!base.includes(busq)) return false
+        }
+        return true
+      })
+
+      if (visibles.length === 0) {
+        lista.innerHTML = '<div class="empty">No encontramos platos con ese filtro.</div>'
+        return
+      }
 
       visibles.forEach((p) => {
         const tarjeta = document.createElement('div')
         tarjeta.className = 'plato-card'
 
-        const arriba = document.createElement('div')
         if (p.imagen) {
           const img = document.createElement('img')
           img.className = 'plato-img'
@@ -275,8 +323,13 @@
           img.alt = p.nombre
           img.loading = 'lazy'
           img.onerror = () => img.remove()
-          arriba.appendChild(img)
+          tarjeta.appendChild(img)
         }
+
+        const info = document.createElement('div')
+        info.className = 'plato-info'
+
+        const arriba = document.createElement('div')
         const cabeza = document.createElement('div')
         cabeza.className = 'plato-head'
         const titulo = document.createElement('div')
@@ -305,17 +358,41 @@
         const precio = document.createElement('span')
         precio.className = 'precio'
         precio.textContent = formatoPrecio(p.precio)
-        const btn = document.createElement('button')
-        btn.type = 'button'
-        btn.className = stock > 0 ? 'btn btn-primary' : 'btn'
-        btn.disabled = stock <= 0
-        btn.textContent = stock > 0 ? '+ Agregar' : 'Agotado'
-        btn.onclick = () => agregarPlato(p.id)
-
         pie.appendChild(precio)
-        pie.appendChild(btn)
-        tarjeta.appendChild(arriba)
-        tarjeta.appendChild(pie)
+
+        const enCarrito = carrito.find((c) => c.platoId === p.id)
+        if (enCarrito && stock > 0) {
+          const ctrl = document.createElement('div')
+          ctrl.className = 'cap-btns'
+          const btnM = document.createElement('button')
+          btnM.type = 'button'
+          btnM.className = 'btn'
+          btnM.textContent = '-'
+          btnM.onclick = () => cambiarCantidad(p.id, -1)
+          const cnt = document.createElement('strong')
+          cnt.textContent = enCarrito.cantidad
+          const btnP = document.createElement('button')
+          btnP.type = 'button'
+          btnP.className = 'btn btn-primary'
+          btnP.textContent = '+'
+          btnP.onclick = () => agregarPlato(p.id, 1)
+          ctrl.appendChild(btnM)
+          ctrl.appendChild(cnt)
+          ctrl.appendChild(btnP)
+          pie.appendChild(ctrl)
+        } else {
+          const btn = document.createElement('button')
+          btn.type = 'button'
+          btn.className = stock > 0 ? 'btn btn-primary' : 'btn'
+          btn.disabled = stock <= 0
+          btn.textContent = stock > 0 ? '+ Agregar' : 'Agotado'
+          btn.onclick = () => agregarPlato(p.id)
+          pie.appendChild(btn)
+        }
+
+        info.appendChild(arriba)
+        info.appendChild(pie)
+        tarjeta.appendChild(info)
         lista.appendChild(tarjeta)
       })
     }
@@ -343,6 +420,8 @@
       document.getElementById('codigoPedido').textContent = ped.codigo
       document.getElementById('totalPedido').textContent = formatoPrecio(ped.total)
       document.getElementById('yapeMontoTxt').textContent = `Total a pagar: ${formatoPrecio(ped.total)}`
+      document.getElementById('efectivoMontoTxt').textContent = `Prepara ${formatoPrecio(ped.total)} al recibir tu pedido.`
+      document.getElementById('totalPagarResumen').textContent = formatoPrecio(ped.total)
 
       const btnCancelar = document.getElementById('btnCancelarPedido')
       if (btnCancelar) {
@@ -423,6 +502,7 @@
       carrito = []
       document.getElementById('notasPedido').value = ''
       actualizarBarraCarrito()
+      mostrarPlatos()
       cerrarModal('modalCarrito')
       mostrarPedidoActivo(data.pedido)
       mostrarAviso('Pedido enviado directo a cocina')
@@ -431,6 +511,7 @@
     function vaciarCarrito() {
       carrito = []
       actualizarBarraCarrito()
+      mostrarPlatos()
       cerrarModal('modalCarrito')
       mostrarAviso('Carrito vaciado')
     }
@@ -441,6 +522,7 @@
       btn.classList.add('selected')
       document.getElementById('datosTarjeta').style.display = metodo === 'Tarjeta' ? 'grid' : 'none'
       document.getElementById('datosYape').style.display = metodo === 'Yape / Plin' ? 'flex' : 'none'
+      document.getElementById('datosEfectivo').style.display = metodo === 'Efectivo' ? 'block' : 'none'
     }
 
     async function cancelarPedidoCliente() {
@@ -517,12 +599,14 @@
     async function iniciar() {
       const platosRes = await fetch('/api/platos')
       platos = await platosRes.json()
+      renderizarCategorias()
       mostrarPlatos()
       await refrescarMesa()
 
       const socket = io()
       socket.on('cartaActualizada', (nuevosPlatos) => {
         platos = nuevosPlatos
+        renderizarCategorias()
         mostrarPlatos()
       })
       socket.on('pedidosActualizados', refrescarMesa)

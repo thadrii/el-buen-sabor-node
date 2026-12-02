@@ -240,13 +240,11 @@
       const libres = mesas.filter((m) => m.estado === 'LIBRE').length
       const ocupadas = mesas.filter((m) => m.estado === 'OCUPADA').length
       const reservadas = mesas.filter((m) => m.estado === 'RESERVADA').length
-      const cuenta = mesas.filter((m) => m.estado === 'PIDIENDO_CUENTA').length
 
       const items = [
         ['#1e6b45', `${libres} disponibles`],
         ['#2958b8', `${ocupadas} ocupadas`],
-        ['#b7690b', `${reservadas} reservadas`],
-        ['#7039c2', `${cuenta} por cobrar`]
+        ['#b7690b', `${reservadas} reservadas`]
       ]
 
       const box = document.getElementById('resumenMesas')
@@ -303,18 +301,17 @@
         titulo.textContent = piso === 1 ? 'Piso 1 · Salón Principal' : `Piso ${piso} · Salón Superior`
         zonas.appendChild(titulo)
 
-        const fijas = document.createElement('div')
-        fijas.className = 'zonas-fijas'
-        const marcas = piso === 1
-          ? [['Barra', 'barra'], ['Cocina', 'cocina'], ['Entrada', '']]
-          : [['Escaleras', ''], ['Terraza', '']]
-        marcas.forEach(([txt, extra]) => {
-          const z = document.createElement('span')
-          z.className = `zona-fija ${extra}`.trim()
-          z.textContent = txt
-          fijas.appendChild(z)
-        })
-        zonas.appendChild(fijas)
+        if (piso === 1) {
+          const fijas = document.createElement('div')
+          fijas.className = 'zonas-fijas'
+          ;[['Barra', 'barra'], ['Cocina', 'cocina'], ['Entrada', '']].forEach(([txt, extra]) => {
+            const z = document.createElement('span')
+            z.className = `zona-fija ${extra}`.trim()
+            z.textContent = txt
+            fijas.appendChild(z)
+          })
+          zonas.appendChild(fijas)
+        }
 
         const plano = document.createElement('div')
         plano.className = 'plano-mesas'
