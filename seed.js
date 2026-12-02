@@ -56,7 +56,7 @@ async function ensureSeedPlatos() {
       precio: 14.0,
       tiempoPrepMin: 8,
       etiquetas: ['rapido', 'ligero', 'frio', 'entrada', 'tradicional'],
-      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Causa_rellena_20100314.JPG/960px-Causa_rellena_20100314.JPG',
+      imagen: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Causa_a_la_Lime%C3%B1a_%2848836160237%29.jpg/960px-Causa_a_la_Lime%C3%B1a_%2848836160237%29.jpg',
       activo: true
     },
     {
