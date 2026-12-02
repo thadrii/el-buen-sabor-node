@@ -26,10 +26,13 @@
 
     <section class="panel">
       <div class="panel-head">
-        <h3>Mesas disponibles</h3>
-        <span class="muted">Selecciona tu mesa para ver la carta y pedir</span>
+        <div>
+          <h3>Mesas del salón</h3>
+          <span class="muted">Elige tu mesa para abrir la carta y pedir</span>
+        </div>
+        <span id="resumenMesas" class="muted"></span>
       </div>
-      <div id="mesasGrid" class="mesas-grid">
+      <div id="mesasContenedor">
         <div class="muted">Cargando mesas...</div>
       </div>
     </section>
@@ -37,48 +40,83 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
+    function crearTarjetaMesa(m) {
+      const noDisponible = m.estado === 'NO_DISPONIBLE'
+      const card = document.createElement(noDisponible ? 'div' : 'a')
+      if (!noDisponible) card.href = `/mesa/${encodeURIComponent(m.codigo)}`
+
+      let cls = 'mesa-card'
+      if (noDisponible) cls += ' inactiva'
+      else if (m.estado === 'PIDIENDO_CUENTA') cls += ' cuenta'
+      else if (m.estado === 'OCUPADA') cls += ' ocupada'
+      card.className = cls
+
+      const code = document.createElement('span')
+      code.className = 'mesa-code'
+      code.textContent = m.codigo
+
+      const pie = document.createElement('div')
+      pie.className = 'mesa-pie'
+
+      const cap = document.createElement('span')
+      cap.className = 'mesa-meta'
+      cap.textContent = `${m.capacidad} personas`
+
+      const estado = document.createElement('span')
+      const estadoCls = m.estado === 'LIBRE'
+        ? 'estado-libre'
+        : (m.estado === 'PIDIENDO_CUENTA' || noDisponible)
+          ? 'estado-cuenta'
+          : 'estado-ocupada'
+      estado.className = `estado-txt ${estadoCls}`
+      const punto = document.createElement('span')
+      punto.className = 'punto-estado'
+      estado.appendChild(punto)
+      estado.appendChild(document.createTextNode(
+        m.estado === 'LIBRE'
+          ? 'Disponible'
+          : noDisponible
+            ? 'No disponible'
+            : m.estado === 'PIDIENDO_CUENTA'
+              ? 'Cuenta'
+              : 'Ocupada'
+      ))
+
+      pie.appendChild(cap)
+      pie.appendChild(estado)
+      card.appendChild(code)
+      card.appendChild(pie)
+      return card
+    }
+
     async function cargarMesas() {
       try {
         const res = await fetch('/api/mesas')
         const mesas = await res.json()
-        const grid = document.getElementById('mesasGrid')
-        grid.innerHTML = ''
-        mesas.forEach((m) => {
-          const noDisponible = m.estado === 'NO_DISPONIBLE'
-          const card = document.createElement(noDisponible ? 'div' : 'a')
-          if (!noDisponible) card.href = `/mesa/${encodeURIComponent(m.codigo)}`
-          card.className = noDisponible ? 'mesa-card inactiva' : 'mesa-card'
+        const libres = mesas.filter((m) => m.estado === 'LIBRE').length
+        document.getElementById('resumenMesas').textContent = `${libres} de ${mesas.length} disponibles`
 
-          const code = document.createElement('span')
-          code.className = 'mesa-code'
-          code.textContent = m.codigo
+        const cont = document.getElementById('mesasContenedor')
+        cont.innerHTML = ''
+        const pisos = [...new Set(mesas.map((m) => m.piso || 1))].sort((a, b) => a - b)
 
-          const meta = document.createElement('span')
-          meta.className = 'mesa-meta'
-          meta.textContent = `Piso ${m.piso} · ${m.capacidad} personas`
-
-          const estado = document.createElement('span')
-          const estadoCls = m.estado === 'LIBRE'
-            ? 'estado-libre'
-            : (m.estado === 'PIDIENDO_CUENTA' || noDisponible)
-              ? 'estado-cuenta'
-              : 'estado-ocupada'
-          estado.className = `estado-txt ${estadoCls}`
-          estado.textContent = m.estado === 'LIBRE'
-            ? 'Disponible'
-            : noDisponible
-              ? 'No disponible'
-              : m.estado === 'PIDIENDO_CUENTA'
-                ? 'Pidiendo cuenta'
-                : 'Ocupada'
-
-          card.appendChild(code)
-          card.appendChild(meta)
-          card.appendChild(estado)
-          grid.appendChild(card)
+        pisos.forEach((piso) => {
+          const grupo = document.createElement('div')
+          grupo.className = 'piso-grupo'
+          const titulo = document.createElement('h4')
+          titulo.className = 'piso-titulo'
+          titulo.textContent = `Piso ${piso}`
+          const grid = document.createElement('div')
+          grid.className = 'mesas-grid'
+          mesas.filter((m) => (m.piso || 1) === piso).forEach((m) => {
+            grid.appendChild(crearTarjetaMesa(m))
+          })
+          grupo.appendChild(titulo)
+          grupo.appendChild(grid)
+          cont.appendChild(grupo)
         })
       } catch (err) {
-        document.getElementById('mesasGrid').textContent = 'No se pudieron cargar las mesas.'
+        document.getElementById('mesasContenedor').textContent = 'No se pudieron cargar las mesas.'
       }
     }
 
