@@ -52,8 +52,18 @@ exports.createPedido = async (req, res) => {
   }
 }
 
+const ESTADOS_POR_ROL = {
+  cocinero: ['EN_COCINA', 'LISTO', 'CANCELADO'],
+  mozo: ['ENTREGADO'],
+  admin: ['EN_COCINA', 'LISTO', 'ENTREGADO', 'CANCELADO']
+}
+
 exports.actualizarEstado = async (req, res) => {
   try {
+    const permitidos = ESTADOS_POR_ROL[req.user?.rol] || []
+    if (!permitidos.includes(req.body.estado)) {
+      return res.status(403).json({ message: 'No tienes permiso para cambiar a este estado' })
+    }
     const { pedido } = await pedidoService.actualizarEstado(req.params.id, req.body.estado)
 
     const io = req.app.get('io')

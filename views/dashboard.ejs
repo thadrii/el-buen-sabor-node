@@ -104,8 +104,13 @@
   <script>
     const token = localStorage.getItem('token')
     const usuario = JSON.parse(localStorage.getItem('user') || 'null')
-    if (!token || !usuario || usuario.rol !== 'admin') {
-      window.location.href = '/login'
+    if (!token || !usuario) {
+      window.location.replace('/login')
+      throw new Error('No autenticado')
+    }
+    if (usuario.rol !== 'admin') {
+      window.location.replace(usuario.rol === 'cocinero' ? '/cocina' : usuario.rol === 'mozo' ? '/mozo' : '/login')
+      throw new Error('Acceso restringido')
     }
     document.getElementById('nombreUsuario').textContent = `${usuario.nombre} (${usuario.email})`
 

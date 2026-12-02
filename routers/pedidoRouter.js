@@ -1,9 +1,9 @@
 const express = require('express')
 const router = express.Router()
 const pedidoController = require('../controllers/pedidoController')
-const { verifyToken, requireRoles } = require('../middlewares/verifyToken')
+const { verifyToken, requireRoles, requireAdmin } = require('../middlewares/verifyToken')
 
-router.get('/', verifyToken, requireRoles('admin', 'cocinero', 'mozo'), pedidoController.getAllPedidos)
+router.get('/', verifyToken, requireAdmin, pedidoController.getAllPedidos)
 router.get('/cocina', verifyToken, requireRoles('cocinero', 'admin'), pedidoController.getPedidosCocina)
 router.get('/mozo', verifyToken, requireRoles('mozo', 'admin'), pedidoController.getPedidosMozo)
 router.post('/', pedidoController.createPedido)
